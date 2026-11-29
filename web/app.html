@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G8+ Mod Tool</title>
+<style>
+:root{--bg:#fff;--fg:#111;--box:#eee;--warn:#fff3c4;--bad:#ffd6d6;--ok:#d8f5d8;--mute:#666}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--box:#222;--warn:#4a3d00;--bad:#5a1a1a;--ok:#1a4a1a;--mute:#aaa}}
+body{font:16px system-ui,sans-serif;margin:16px;max-width:60em;background:var(--bg);color:var(--fg)}
+button{font-size:1.05em;padding:.55em 1em;margin:.3em .3em .3em 0}
+pre{background:var(--box);padding:.7em;overflow-x:auto;white-space:pre-wrap;word-break:break-all;max-height:20em}
+.banner{background:var(--warn);padding:.6em;border-radius:4px}
+.bad{background:var(--bad);padding:.5em;border-radius:4px}.ok{background:var(--ok);padding:.5em;border-radius:4px}
+fieldset{border:1px solid var(--box);border-radius:6px;margin:.6em 0;padding:.4em .8em}
+legend{font-weight:600}
+label.opt{display:block;margin:.25em 0}
+.note{color:var(--mute);font-size:.9em;margin-left:1.6em;display:block}
+progress{width:100%;height:1.5em}
+h2{font-size:1.15em;margin-top:1.4em}
+code{word-break:break-all}
+</style></head><body>
+<h1>G8+ Mod Tool <small style="font-weight:normal;color:var(--mute)">(GameSir G8+ Bluetooth, beta)</small></h1>
+<div id="support"></div>
+<p class="banner">Unofficial. Changes the controller's firmware. Use at your own risk; test on a controller you can afford to lose.
+If an update stops halfway: G-Touch (hold screenshot + Start ~1 s), then update with the GameSir phone app.</p>
+
+<h2>1. Official firmware file</h2>
+<p>The tool builds on GameSir's official <b>2.20</b> firmware (also circulates as "2.22"): pick
+<code>g8-bluetooth-firmware-2.20.zip</code> or its <code>ota.bin</code>. Nothing is uploaded; everything runs in this page.<br>
+<input type="file" id="stock" accept=".zip,.bin"></p>
+<div id="stockinfo"></div>
+
+<h2>2. Mods</h2>
+<div id="mods"></div>
+<div id="buildinfo"></div>
+
+<h2>3. Install</h2>
+<p><button id="save" disabled>Save zip (for the GameSir phone app, "local file")</button></p>
+<p>Or flash from this browser over Bluetooth: controller on in <b>green (Android) mode</b>, not connected to a phone or PC
+(turn their Bluetooth off). Takes about 3 minutes; keep this tab open and the controller close.</p>
+<p><label><input type="checkbox" id="accept"> I understand this can leave the controller needing recovery.</label><br>
+<label><input type="checkbox" id="dry"> Dry run: simulated controller, no Bluetooth</label><br>
+<label>Pause between 20-byte writes: <input type="number" id="delay" min="0" max="50" step="1" value="5" style="width:4em"> ms
+(5 worked in our test; 0 timed out once)</label></p>
+<p><button id="flash" disabled>Flash</button><button id="cancel" disabled>Cancel</button><button id="copy">Copy log</button></p>
+<p><progress id="bar" max="1" value="0"></progress><br><span id="status">Idle.</span></p>
+<pre id="log"></pre>
+
+<script type="module">
+import { loadFirmware, sha256hex, flash, fakeTransport, hex, crc16xmodem } from './g8ota.js';
+import { FEATURES, TESTED, SHOT_FEATURE, SHOT_CUSTOM, SHOT_PRESETS, SHOTKEY, RATE58, FASTER_NOTE, SHOT_NOTE, STOCK_SHA256,
+  build, describe, maskOf, saveName, parseCombo, zipOtaBin } from './g8build.js';
+import { MOD_TEXTS } from './mods.js';
+import { bluetoothTransport } from './bt.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const lines = [];
+const log = s => { lines.push(new Date().toISOString().slice(11, 19) + ' ' + s); $('log').textContent = lines.join('\n'); $('log').scrollTop = 1e9; };
+
+// BACKLOG 22: say up front when the browser can never work.
+const hasBT = !!navigator.bluetooth;
+if (!hasBT) $('support').innerHTML = '<p class="bad"><b>This browser can\'t talk to Bluetooth devices</b> (no Web Bluetooth: Firefox, Safari and all ' +
+  'iPhone/iPad browsers). Use <b>Chrome or Edge</b> on Windows, macOS or Android to flash. You can still build and save the zip here.</p>';
+
+let stock = null, levels = FEATURES.map(() => 0), customKey = 'f13', built = null, busy = false, abort = false, sent = false, gen = 0;
+
+// ---------- mod choices ----------
+function drawMods() {
+  $('mods').innerHTML = FEATURES.map(([title, opts], f) => `<fieldset><legend>${esc(title)}</legend>` + opts.map(([, label, note], i) =>
+    `<label class="opt"><input type="radio" name="f${f}" value="${i}"${levels[f] === i ? ' checked' : ''}> ${esc(label)}` +
+    `<span class="note">${esc(note)}</span></label>`).join('') +
+    (f === SHOT_FEATURE ? `<span id="customrow" class="note"${levels[f] === SHOT_CUSTOM ? '' : ' hidden'}>Key: <input id="custom" value="${esc(customKey)}" size="18"> <span id="customok"></span></span>` +
+      `<span class="note">${esc(SHOT_NOTE)}</span>` : '') +
+    (title === 'Input speed' ? `<span class="note">${esc(FASTER_NOTE)}</span>` : '') + '</fieldset>').join('');
+  for (let f = 0; f < FEATURES.length; f++) for (const r of document.getElementsByName('f' + f))
+    r.onchange = () => { levels[f] = Number(r.value); $('customrow').hidden = levels[SHOT_FEATURE] !== SHOT_CUSTOM; rebuild(); };
+  $('custom').oninput = () => { customKey = $('custom').value; rebuild(); };
+}
+
+function shotKey() {
+  const l = levels[SHOT_FEATURE];
+  if (l in SHOT_PRESETS) return SHOT_PRESETS[l];
+  if (l === SHOT_CUSTOM) return parseCombo(customKey);
+  return [0, 0x68, ''];
+}
+
+// ---------- stock file ----------
+$('stock').onchange = async () => {
+  stock = null; $('stockinfo').innerHTML = '';
+  const f = $('stock').files[0];
+  if (f) try {
+    const data = await loadFirmware(f.name, new Uint8Array(await f.arrayBuffer()));
+    const sha = await sha256hex(data);
+    if (sha === STOCK_SHA256) {
+      stock = data;
+      $('stockinfo').innerHTML = `<p class="ok">Official GameSir 2.20, unmodified (sha256 ${sha.slice(0, 16)}…).</p>`;
+      log(`Base: ${f.name}, official 2.20`);
+    } else {
+      const d = await describe(data);
+      $('stockinfo').innerHTML = `<p class="bad">Not the official 2.20 file: ${esc(d.valid ? d.desc : d.desc)}. The mods are built on the ` +
+        'official file only; pick that one.</p>';
+      log(`Rejected base ${f.name}: sha256 ${sha}`);
+    }
+  } catch (e) { $('stockinfo').innerHTML = `<p class="bad">Cannot use this file: ${esc(e.message)}</p>`; }
+  rebuild();
+};
+
+// ---------- build ----------
+async function rebuild() {
+  const my = ++gen;
+  built = null; refresh();
+  const mask = maskOf(levels);
+  let shot;
+  try { shot = shotKey(); if ($('customok')) $('customok').textContent = levels[SHOT_FEATURE] === SHOT_CUSTOM ? '= ' + shot[2] : ''; }
+  catch (e) { $('customok').textContent = '✗ ' + e.message; $('buildinfo').innerHTML = ''; return; }
+  if (!stock) { $('buildinfo').innerHTML = '<p>Pick the official firmware file first.</p>'; return; }
+  try {
+    const img = mask ? await build(stock, mask, MOD_TEXTS, { shot: shot.slice(0, 2) }) : stock;
+    if (my !== gen) return;  // a newer choice came in while building
+    const d = await describe(img);
+    if (!d.valid || (mask && d.mask !== mask)) throw new Error('built image does not read back as the chosen mods: ' + d.desc);
+    const tested = TESTED[mask];
+    const sha = await sha256hex(img);
+    built = { mask, img, name: saveName(mask), sha, crc: crc16xmodem(img).toString(16).toUpperCase().padStart(4, '0'), label: shot[2] };
+    $('buildinfo').innerHTML = `<p>${mask ? `Built <code>${esc(built.name)}</code>` : 'No mods chosen: this is the official firmware'}` +
+      ` (sha256 <code>${sha.slice(0, 16)}…</code>).</p>` +
+      (tested ? `<p class="ok">Same code as a build tested on a controller (${esc(tested)}).</p>` :
+        `<p class="banner">This combination has not been tested on a controller (each mod was tested, not this mix). Every build is checked ` +
+        'here (checksums, read-back) but that is not a hardware test.</p>') +
+      (mask & SHOTKEY ? `<p class="note">Screenshot key: ${esc(shot[2])}. The controller does not report which key it sends.</p>` : '');
+  } catch (e) { if (my === gen) $('buildinfo').innerHTML = `<p class="bad">Build failed: ${esc(e.message)}</p>`; }
+  refresh();
+}
+
+function refresh() {
+  $('save').disabled = busy || !built;
+  $('flash').disabled = busy || !built || (!$('dry').checked && (!$('accept').checked || !hasBT));
+  $('cancel').disabled = !busy;
+  for (const el of document.querySelectorAll('#mods input, #stock')) el.disabled = busy;
+}
+$('accept').onchange = $('dry').onchange = refresh;
+
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([zipOtaBin(built.img)], { type: 'application/zip' }));
+  a.download = built.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  log(`Saved ${built.name} (sha256 ${built.sha})`);
+};
+
+// ---------- flash (same flow as web/flash.html, proven on the spare 2026-11-29) ----------
+const guard = e => { e.preventDefault(); e.returnValue = ''; };
+$('flash').onclick = async () => {
+  const dry = $('dry').checked, job = built;
+  if (busy || !job) return;
+  busy = true; abort = false; sent = false; $('cancel').textContent = 'Cancel'; refresh();
+  $('bar').value = 0; $('status').textContent = dry ? 'Dry run...' : 'Connecting...';
+  let t = null, lock = null;
+  const started = performance.now();
+  window.addEventListener('beforeunload', guard);
+  try {
+    if (dry) { t = fakeTransport(); log('DRY RUN: simulated controller.'); }
+    else {
+      t = await bluetoothTransport(log, () => { sent = true; });
+      try { lock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
+    }
+    log(`Start: ${job.name}, ${job.img.length} B, CRC 0x${job.crc}`);
+    let lastDraw = 0;
+    await flash(t, job.img, {
+      log, shouldAbort: () => abort, delayMs: dry ? 0 : Math.min(Math.max(Number($('delay').value) || 0, 0), 50),
+      progress(done, total) {
+        const now = performance.now();
+        if (now - lastDraw < 250 && done < total) return;
+        lastDraw = now;
+        const rate = done / ((now - started) / 1000);
+        $('bar').value = done / total;
+        $('status').textContent = `${Math.floor(100 * done / total)}%  ${(rate / 1024).toFixed(1)} KiB/s  ` +
+          (done < total ? `~${Math.ceil((total - done) / rate)} s left` : 'finishing');
+      },
+    });
+    if (dry && (!t.image || hex(t.image) !== hex(job.img))) throw new Error('simulated controller received a different image');
+    const secs = ((performance.now() - started) / 1000).toFixed(1);
+    $('bar').value = 1;
+    $('status').innerHTML = `<span class="ok">Done in ${secs} s.</span>` + (dry ? ' (dry run: nothing was sent)' :
+      ' The controller restarts with the new firmware. Remove its pairing on your devices and pair again.');
+    log(`Done in ${secs} s` + (dry ? ' (dry run)' : ''));
+  } catch (e) {
+    const name = e.name && e.name !== 'Error' ? e.name + ': ' : '';
+    log('FAILED: ' + name + e.message);
+    $('status').innerHTML = `<span class="bad">Failed: ${esc(name + e.message)}</span>` + (dry || !sent ? ' Nothing was sent to the controller.' :
+      ' If the controller no longer starts normally: G-Touch (screenshot + Start ~1 s), then update it with the GameSir phone app.');
+  } finally {
+    if (t && t.close) t.close();
+    try { await lock?.release(); } catch { /* ignore */ }
+    window.removeEventListener('beforeunload', guard);
+    busy = false; refresh();
+  }
+};
+let cancelArmed = 0;
+$('cancel').onclick = () => {  // no confirm(): a modal dialog would stall the transfer past the 3 s timeout
+  if (Date.now() - cancelArmed < 5000) { abort = true; $('cancel').textContent = 'Stopping...'; log('Cancel requested.'); return; }
+  cancelArmed = Date.now(); $('cancel').textContent = 'Click again within 5 s to stop (leaves a partial update)';
+  setTimeout(() => { if (!abort) $('cancel').textContent = 'Cancel'; }, 5000);
+};
+$('copy').onclick = () => navigator.clipboard.writeText(lines.join('\n')).then(() => { $('copy').textContent = 'Copied'; }, e => log('Copy failed: ' + e.message));
+drawMods(); rebuild();
+</script></body></html>
