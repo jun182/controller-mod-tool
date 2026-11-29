@@ -18,6 +18,7 @@ button,select,input{font:inherit;color:inherit}
 button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.45em .95em;margin:.2em .3em .2em 0;cursor:pointer}
 button.primary{background:var(--accent);color:var(--accentfg);border-color:var(--accent);font-weight:700}
 button:disabled{opacity:.45;cursor:default}
+a.btn{display:inline-block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.45em .95em;margin:.2em .3em .2em 0}
 select,input[type=number],input[type=text],#custom{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.3em .45em}
 input[type=file]{max-width:100%}
 input[type=file]::file-selector-button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.35em .8em;margin-right:.6em;cursor:pointer}
@@ -42,22 +43,38 @@ span.ok,span.bad{padding:.1em .4em}
 .switch input:checked+span{background:var(--accent)}.switch input:checked+span::before{transform:translateX(1.25em)}
 .switch input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .slider{display:flex;align-items:center;gap:.5em;margin:.35em 0 .1em;color:var(--mute);font-size:.85em}
-.slider input{flex:1;accent-color:var(--accent)}
+.slider .track{flex:1;display:flex;flex-direction:column}
+.slider input{width:100%;margin:0;accent-color:var(--accent)}
+.slider .ticks{display:flex;justify-content:space-between;padding:0 7px;height:.5em}
+.slider .ticks i{width:2px;background:var(--mute);border-radius:1px}
+.slider .step{padding:.1em .5em;min-width:2em}
 .mod select{width:100%;margin-top:.35em}
 .row{display:flex;flex-wrap:wrap;gap:.3em 1.2em;align-items:center}
 progress{width:100%;height:1.2em;accent-color:var(--accent)}
 code{word-break:break-all;font-size:.9em}
+.tabs{display:flex;gap:.3em;flex-wrap:wrap;margin:.2em 0 .5em}
+.tabs button{margin:0;border-radius:999px;padding:.4em 1.1em}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--accentfg);border-color:var(--accent);font-weight:700}
 </style></head><body>
-<h1>G8+ Mod Tool <small>GameSir G8+ Bluetooth · beta</small></h1>
+<h1>G8+ Mod Tool <small id="subtitle">GameSir G8+ Bluetooth · beta</small></h1>
+<div class="tabs" role="tablist" aria-label="Controller">
+<button type="button" role="tab" id="tab-bt" data-model="bt">G8+ Bluetooth</button>
+<button type="button" role="tab" id="tab-mfi" data-model="mfi">G8+ MFi (wired)</button>
+</div>
 <div id="support"></div>
 <p class="banner">Unofficial. Modifies the controller's firmware. Use at your own risk; test on a controller you can afford to lose.
-If an update stops halfway: G-Touch (hold screenshot + Start ~1 s), then update with the GameSir phone app.</p>
+<span id="rescue"></span></p>
 
 <section><h2>1. Official firmware file</h2>
-<p>Pick GameSir's official <b>2.20</b> firmware (<code>g8-bluetooth-firmware-2.20.zip</code> or its <code>ota.bin</code>).
+<p>This page needs GameSir's official <b id="basever"></b> firmware (<code id="basename"></code> or its <code>ota.bin</code>).
 Nothing is uploaded; everything runs in this page.</p>
+<p><a id="dl" class="btn" target="_blank" rel="noopener noreferrer">Download from GameSir</a>
+<span class="note" style="display:inline">opens the file on GameSir's own update server; your browser saves it, then pick it here
+(the page itself can't fetch it: GameSir's server doesn't allow that).</span></p>
 <p><input type="file" id="stock" accept=".zip,.bin"></p>
-<div id="stockinfo"></div></section>
+<div id="stockinfo"></div>
+<p id="keeprow" hidden><button type="button" id="keep">Keep in this browser</button><button type="button" id="forget">Forget</button>
+<span class="note" id="keepnote" style="display:inline"></span></p></section>
 
 <section><h2>2. Mods</h2>
 <div class="presets">Presets: <span id="presets"></span> <span id="presetname" class="note" style="display:inline;margin:0"></span></div>
@@ -66,140 +83,243 @@ Nothing is uploaded; everything runs in this page.</p>
 
 <section><h2>3. Install</h2>
 <div class="grid">
-<div><p><button id="save" disabled>Save zip</button><br><span class="note">For the GameSir phone app, "local file".</span></p></div>
-<div><p>Or flash over Bluetooth: controller in <b>green (Android) mode</b> and in <b>pairing mode</b> (light flashing
+<div><p><button id="save" disabled>Save zip</button><br><span class="note" id="savenote">For the GameSir phone app, "local file".</span></p></div>
+<div data-only="bt"><p>Or flash over Bluetooth: controller in <b>green (Android) mode</b> and in <b>pairing mode</b> (light flashing
 rapidly), not connected to a phone or PC (turn their Bluetooth off). About 3 minutes; keep this tab open and the controller close.</p></div>
+<div data-only="mfi"><p>The MFi is updated with the <b>GameSir phone app</b>: send the zip to your phone, connect the controller with its
+cable, then firmware update, "local file". It takes under a second; that is normal. This page doesn't flash the MFi itself
+(same as the Linux app).</p></div>
 </div>
+<div data-only="bt">
 <p class="row"><label><input type="checkbox" id="accept"> I understand this can leave the controller needing recovery.</label>
 <label><input type="checkbox" id="dry"> Dry run (no Bluetooth)</label>
 <label>Pause <input type="number" id="delay" min="0" max="50" step="1" value="5" style="width:4em"> ms between writes</label></p>
-<p><button id="flash" class="primary" disabled>Flash</button><button id="cancel" disabled>Cancel</button><button id="copy">Copy log</button></p>
+<p><button id="flash" class="primary" disabled>Flash</button><button id="cancel" disabled>Cancel</button></p>
 <p><progress id="bar" max="1" value="0"></progress><br><span id="status">Idle.</span></p>
+</div>
+<p><button id="copy">Copy log</button></p>
 <pre id="log"></pre></section>
 
 <script type="module">
 import { loadFirmware, sha256hex, flash, fakeTransport, hex, crc16xmodem } from './g8ota.js';
-import { FEATURES, TESTED, SHOT_FEATURE, SHOT_CUSTOM, SHOT_PRESETS, SHOTKEY, RATE58, FASTER_NOTE, SHOT_NOTE, STOCK_SHA256,
-  build, describe, maskOf, saveName, parseCombo, zipOtaBin } from './g8build.js';
-import { MOD_TEXTS } from './mods.js';
+import * as bt from './g8build.js';
+import * as mfi from './mfibuild.js';
+import { MOD_TEXTS, MFI_TEXTS } from './mods.js';
 import { bluetoothTransport } from './bt.js';
+const { SHOT_FEATURE, SHOT_CUSTOM, SHOT_PRESETS, SHOTKEY, FASTER_NOTE, SHOT_NOTE, parseCombo, zipOtaBin } = bt;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const lines = [];
 const log = s => { lines.push(new Date().toISOString().slice(11, 19) + ' ' + s); $('log').textContent = lines.join('\n'); $('log').scrollTop = 1e9; };
+// GameSir's update server, base64 like in g8tui.py (not plain text in the source; nothing secret about it).
+const FW_SERVER = atob('aHR0cHM6Ly9vdGEueGlhb2ppLmNvbS9kb3dubG9hZC8=');
 
-// BACKLOG 22: say up front when the browser can never work.
+// ---------- the two controllers (same models as the Linux app: g8tui.py BT, model_mfi.py MFi) ----------
+const MODELS = {
+  bt: { name: 'G8+ Bluetooth', sub: 'GameSir G8+ Bluetooth · beta', lib: bt, texts: MOD_TEXTS, stockName: 'g8-bluetooth-firmware-2.20.zip',
+    sliders: [1, 2],  // Input speed, Stick smoothing: 3-step Slow..Fast like the TUI meter
+    // Stock = default. Every other preset: independent back buttons + screenshot = Android Back.
+    presets: [['Stock', [0, 0, 0, 0, 0]], ['Faster', [1, 1, 1, 1, 0]],  // untested mix (page shows the banner)
+      ['Fastest', [1, 2, 2, 1, 0]]],  // = 7.93 (mods 0x1F + screenshot = Android Back, tested)
+    rescue: 'If an update stops halfway: G-Touch (hold screenshot + Start ~1 s), then update with the GameSir phone app.' },
+  mfi: { name: 'G8+ MFi (wired)', sub: 'GameSir G8+ MFi (wired, USB) · beta', lib: mfi, texts: MFI_TEXTS, stockName: mfi.STOCK_NAME,
+    sliders: [2],  // Stick smoothing
+    presets: [['Stock', [0, 0, 0, 0]], ['Faster', [1, 1, 1, 1]],  // = 9915 (Light smoothing, screenshot = Android Back, tested)
+      ['Fastest', [1, 1, 2, 1]]],  // smoothing Off + Android Back: untested mix (page shows the banner)
+    rescue: 'If the controller misbehaves after an update: put the official firmware back with the GameSir phone app (Stock preset, or GameSir\'s own file). There is no guarantee that recovery works in every case.' },
+};
+for (const m of Object.values(MODELS)) Object.assign(m, { stock: null, kept: false, levels: m.lib.FEATURES.map(() => 0) });
+let key = location.hash === '#mfi' ? 'mfi' : 'bt', M = MODELS[key];
+
+// BACKLOG 22: say up front when the browser can never flash.
 const hasBT = !!navigator.bluetooth;
-if (!hasBT) $('support').innerHTML = '<p class="bad"><b>This browser can\'t talk to Bluetooth devices</b> (no Web Bluetooth: Firefox, Safari and all ' +
-  'iPhone/iPad browsers). Use <b>Chrome or Edge</b> on Windows, macOS or Android to flash. You can still build and save the zip here.</p>';
+let customKey = 'f13', built = null, busy = false, abort = false, sent = false, gen = 0;
 
-let stock = null, levels = FEATURES.map(() => 0), customKey = 'f13', built = null, busy = false, abort = false, sent = false, gen = 0;
+// ---------- base file kept in this browser (like the Linux app's firmware/ folder) ----------
+// IndexedDB 'g8modtool', store 'firmware', key = model ('bt' / 'mfi'), value { name, data }. Re-checked (sha256) on load.
+function idb(mode, fn) {
+  return new Promise((ok, fail) => {
+    const r = indexedDB.open('g8modtool', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('firmware');
+    r.onerror = () => fail(r.error);
+    r.onsuccess = () => {
+      const tx = r.result.transaction('firmware', mode), q = fn(tx.objectStore('firmware'));
+      tx.oncomplete = () => { r.result.close(); ok(q && q.result); };
+      tx.onerror = tx.onabort = () => { r.result.close(); fail(tx.error); };
+    };
+  });
+}
+const kept = {
+  get: k => idb('readonly', st => st.get(k)),
+  put: (k, v) => idb('readwrite', st => st.put(v, k)),
+  del: k => idb('readwrite', st => st.delete(k)),
+};
+
+// ---------- device switch ----------
+function setModel(k, first = false) {
+  if (busy || (!first && k === key)) return;
+  key = k; M = MODELS[k]; built = null;
+  if (location.hash !== '#' + k) history.replaceState(null, '', k === 'bt' ? location.pathname + location.search : '#mfi');
+  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.model === k));
+  for (const el of document.querySelectorAll('[data-only]')) el.hidden = el.dataset.only !== k;
+  $('subtitle').textContent = M.sub; $('rescue').textContent = M.rescue;
+  $('basever').textContent = M.lib.BASE; $('basename').textContent = M.stockName;
+  $('dl').href = FW_SERVER + M.stockName;
+  $('support').innerHTML = k === 'bt' && !hasBT ? '<p class="bad"><b>This browser can\'t talk to Bluetooth devices</b> (no Web Bluetooth: Firefox, ' +
+    'Safari and all iPhone/iPad browsers). Use <b>Chrome or Edge</b> on Windows, macOS or Android to flash. You can still build and save the zip here.</p>' : '';
+  $('stock').value = '';
+  $('savenote').textContent = k === 'bt' ? 'For the GameSir phone app, "local file".' : 'Then flash it with the GameSir phone app, "local file".';
+  drawStock(); drawMods(); rebuild();
+}
+for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => setModel(b.dataset.model);
+window.addEventListener('hashchange', () => setModel(location.hash === '#mfi' ? 'mfi' : 'bt'));
 
 // ---------- mod choices ----------
-const SLIDERS = [1, 2];  // Input speed, Stick smoothing: 3-step Slow..Fast like the TUI meter
-const PRESETS = [
-  ['Stock', [0, 0, 0, 0]],
-  ['Recommended', [1, 2, 2, 1]],  // = 7.93 (mods 0x1F + screenshot = Android Back)
-  ['Fastest', [1, 2, 2, 2]],      // = 7.94 (screenshot = Share)
-];
 function drawMods() {
-  $('presets').innerHTML = PRESETS.map(([n], i) => `<button type="button" data-p="${i}">${esc(n)}</button>`).join('');
-  for (const b of $('presets').children) b.onclick = () => { levels = PRESETS[b.dataset.p][1].slice(); syncMods(); rebuild(); };
-  $('mods').innerHTML = FEATURES.map(([title, opts], f) => {
+  const F = M.lib.FEATURES, isBT = key === 'bt';
+  $('presets').innerHTML = M.presets.map(([n], i) => `<button type="button" data-p="${i}">${esc(n)}</button>`).join('');
+  for (const b of $('presets').children) b.onclick = () => { M.levels = M.presets[b.dataset.p][1].slice(); syncMods(); rebuild(); };
+  $('mods').innerHTML = F.map(([title, opts], f) => {
     const ctl = opts.length === 2 ? `<label class="switch"><input type="checkbox" id="f${f}" aria-label="${esc(title)}"><span></span></label>` : '';
     let body = '';
-    if (SLIDERS.includes(f)) body = `<div class="slider">Slow <input type="range" id="f${f}" min="0" max="${opts.length - 1}" step="1" aria-label="${esc(title)}"> Fast</div>`;
+    if (M.sliders.includes(f)) body = `<div class="slider"><button type="button" class="step" data-f="${f}" data-d="-1" aria-label="${esc(title)}: one step slower">◀</button>Slow ` +
+      `<span class="track"><input type="range" id="f${f}" min="0" max="${opts.length - 1}" step="1" aria-label="${esc(title)}">` +
+      `<span class="ticks" aria-hidden="true">${'<i></i>'.repeat(opts.length)}</span></span>` +
+      ` Fast<button type="button" class="step" data-f="${f}" data-d="1" aria-label="${esc(title)}: one step faster">▶</button></div>`;
     else if (opts.length > 2) body = `<select id="f${f}" aria-label="${esc(title)}">` + opts.map(([, label], i) => `<option value="${i}">${esc(label)}</option>`).join('') + '</select>';
-    if (f === SHOT_FEATURE) body += `<span id="customrow" class="note" hidden>Key: <input id="custom" type="text" value="${esc(customKey)}" size="16"> <span id="customok"></span></span>`;
+    if (isBT && f === SHOT_FEATURE) body += `<span id="customrow" class="note" hidden>Key: <input id="custom" type="text" value="${esc(customKey)}" size="16"> <span id="customok"></span></span>`;
     return `<div class="mod" id="m${f}"><div class="head"><span>${esc(title)}: <span class="val" id="v${f}"></span></span>${ctl}</div>${body}` +
-      `<span class="note" id="n${f}"></span>` + (f === SHOT_FEATURE ? `<span class="note" id="shotnote" hidden>${esc(SHOT_NOTE)}</span>` : '') +
-      (title === 'Input speed' ? `<span class="note" id="fasternote" hidden>${esc(FASTER_NOTE)}</span>` : '') + '</div>';
+      `<span class="note" id="n${f}"></span>` + (isBT && f === SHOT_FEATURE ? `<span class="note" id="shotnote" hidden>${esc(SHOT_NOTE)}</span>` : '') +
+      (isBT && title === 'Input speed' ? `<span class="note" id="fasternote" hidden>${esc(FASTER_NOTE)}</span>` : '') + '</div>';
   }).join('');
-  for (let f = 0; f < FEATURES.length; f++) {
+  for (let f = 0; f < F.length; f++) {
     const e = $('f' + f);
     e.oninput = e.onchange = () => { const v = e.type === 'checkbox' ? Number(e.checked) : Number(e.value);
-      if (v !== levels[f]) { levels[f] = v; syncMods(); rebuild(); } };
+      if (v !== M.levels[f]) { M.levels[f] = v; syncMods(); rebuild(); } };
   }
-  $('custom').oninput = () => { customKey = $('custom').value; rebuild(); };
+  for (const b of document.querySelectorAll('#mods .step')) b.onclick = () => {  // ◀ ▶: one notch at a time
+    const f = Number(b.dataset.f), v = Math.min(F[f][1].length - 1, Math.max(0, M.levels[f] + Number(b.dataset.d)));
+    if (v !== M.levels[f]) { M.levels[f] = v; syncMods(); rebuild(); } };
+  if (isBT) $('custom').oninput = () => { customKey = $('custom').value; rebuild(); };
   syncMods();
 }
-function syncMods() {  // controls, labels and highlights follow `levels`
-  FEATURES.forEach(([title, opts], f) => {
-    const e = $('f' + f), l = levels[f];
+function syncMods() {  // controls, labels and highlights follow M.levels
+  const L = M.levels;
+  M.lib.FEATURES.forEach(([title, opts], f) => {
+    const e = $('f' + f), l = L[f];
     if (e.type === 'checkbox') e.checked = !!l; else e.value = String(l);
+    for (const b of document.querySelectorAll(`#mods .step[data-f="${f}"]`)) b.disabled = busy || l + Number(b.dataset.d) < 0 || l + Number(b.dataset.d) >= opts.length;
     $('v' + f).textContent = opts[l][1];
     $('n' + f).textContent = opts[l][2];
     $('m' + f).classList.toggle('chg', l !== 0);
   });
-  $('customrow').hidden = levels[SHOT_FEATURE] !== SHOT_CUSTOM;
-  $('shotnote').hidden = FEATURES[SHOT_FEATURE][1][levels[SHOT_FEATURE]][0] !== SHOTKEY;
-  $('fasternote').hidden = !levels[1];
-  const p = PRESETS.findIndex(([, lv]) => lv.every((x, i) => x === levels[i]));
+  if (key === 'bt') {
+    $('customrow').hidden = L[SHOT_FEATURE] !== SHOT_CUSTOM;
+    $('shotnote').hidden = bt.FEATURES[SHOT_FEATURE][1][L[SHOT_FEATURE]][0] !== SHOTKEY;
+    $('fasternote').hidden = !L[1];
+  }
+  const p = M.presets.findIndex(([, lv]) => lv.every((x, i) => x === L[i]));
   [...$('presets').children].forEach((b, i) => b.classList.toggle('on', i === p));
   $('presetname').textContent = p < 0 ? 'Custom' : '';
 }
 
 function shotKey() {
-  const l = levels[SHOT_FEATURE];
+  if (key !== 'bt') return [0, 0x68, ''];
+  const l = M.levels[SHOT_FEATURE];
   if (l in SHOT_PRESETS) return SHOT_PRESETS[l];
   if (l === SHOT_CUSTOM) return parseCombo(customKey);
   return [0, 0x68, ''];
 }
 
 // ---------- stock file ----------
+function drawStock(msg) {
+  $('stockinfo').innerHTML = msg ?? (M.stock ? `<p class="ok">Official GameSir ${esc(M.lib.BASE)}, unmodified` +
+    (M.kept ? ' (kept in this browser).' : '.') + '</p>' : '');
+  $('keeprow').hidden = !M.stock;
+  $('keep').hidden = M.kept; $('forget').hidden = !M.kept;
+  $('keepnote').textContent = M.kept ? 'Loaded automatically next time.' : 'Saves this file in this browser so you don\'t have to pick it again.';
+}
+async function useFile(m, name, bytes, fromStore = false) {
+  const lib = m.lib;
+  const data = await loadFirmware(name, bytes);
+  const sha = await sha256hex(data);
+  if (sha === lib.STOCK_SHA256) {
+    m.stock = data; m.kept = fromStore; m.fileName = name; m.fileBytes = bytes;
+    log(`Base (${m.name}): ${name}${fromStore ? ' (kept in this browser)' : ''}, official ${lib.BASE}`);
+    return true;
+  }
+  const d = await lib.describe(data);
+  log(`Rejected base ${name} for ${m.name}: sha256 ${sha}`);
+  throw new Error(`not the official ${lib.BASE} file: ${d.desc}. The mods are built on the official file only; pick that one.`);
+}
 $('stock').onchange = async () => {
-  stock = null; $('stockinfo').innerHTML = '';
-  const f = $('stock').files[0];
+  const m = M, f = $('stock').files[0];
+  m.stock = null; m.kept = false; drawStock();
   if (f) try {
-    const data = await loadFirmware(f.name, new Uint8Array(await f.arrayBuffer()));
-    const sha = await sha256hex(data);
-    if (sha === STOCK_SHA256) {
-      stock = data;
-      $('stockinfo').innerHTML = `<p class="ok">Official GameSir 2.20, unmodified (sha256 ${sha.slice(0, 16)}…).</p>`;
-      log(`Base: ${f.name}, official 2.20`);
-    } else {
-      const d = await describe(data);
-      $('stockinfo').innerHTML = `<p class="bad">Not the official 2.20 file: ${esc(d.valid ? d.desc : d.desc)}. The mods are built on the ` +
-        'official file only; pick that one.</p>';
-      log(`Rejected base ${f.name}: sha256 ${sha}`);
-    }
-  } catch (e) { $('stockinfo').innerHTML = `<p class="bad">Cannot use this file: ${esc(e.message)}</p>`; }
-  rebuild();
+    await useFile(m, f.name, new Uint8Array(await f.arrayBuffer()));
+    try { m.kept = !!(await kept.get(m === MODELS.bt ? 'bt' : 'mfi')); } catch { /* storage unavailable */ }  // same official file
+    if (m === M) drawStock();
+  } catch (e) { if (m === M) drawStock(`<p class="bad">Cannot use this file: ${esc(e.message)}</p>`); }
+  if (m === M) rebuild();
 };
+$('keep').onclick = async () => {
+  const m = M;
+  try { await kept.put(key, { name: m.fileName || m.stockName, data: m.fileBytes || m.stock }); m.kept = true; log(`Kept ${m.name} base in this browser.`); }
+  catch (e) { log('Could not keep the file in this browser: ' + (e && e.message || e)); $('keepnote').textContent = 'This browser won\'t store it (private window or storage blocked).'; return; }
+  drawStock();
+};
+$('forget').onclick = async () => {
+  try { await kept.del(key); } catch (e) { log('Forget failed: ' + (e && e.message || e)); return; }
+  M.kept = false; log(`Removed the ${M.name} base from this browser.`); drawStock();
+};
+async function loadKept() {  // both models, at page load
+  for (const [k, m] of Object.entries(MODELS)) {
+    let v;
+    try { v = await kept.get(k); } catch { return; }  // no IndexedDB here: just pick the file each time
+    if (!v || m.stock) continue;
+    try { await useFile(m, v.name, v.data, true); }
+    catch (e) { log(`Kept ${m.name} file no longer checks out (${e.message}); removed it.`); try { await kept.del(k); } catch { /* ignore */ } }
+  }
+  drawStock(); rebuild();
+}
 
 // ---------- build ----------
 async function rebuild() {
-  const my = ++gen;
+  const my = ++gen, m = M, lib = m.lib, isBT = key === 'bt';
   built = null; refresh();
-  const mask = maskOf(levels);
+  const mask = lib.maskOf(m.levels);
   let shot;
-  try { shot = shotKey(); if ($('customok')) $('customok').textContent = levels[SHOT_FEATURE] === SHOT_CUSTOM ? '= ' + shot[2] : ''; }
+  try { shot = shotKey(); if (isBT) $('customok').textContent = m.levels[SHOT_FEATURE] === SHOT_CUSTOM ? '= ' + shot[2] : ''; }
   catch (e) { $('customok').textContent = '✗ ' + e.message; $('buildinfo').innerHTML = ''; return; }
-  if (!stock) { $('buildinfo').innerHTML = '<p>Pick the official firmware file first.</p>'; return; }
+  if (!m.stock) { $('buildinfo').innerHTML = '<p>Pick the official firmware file first.</p>'; return; }
   try {
-    const img = mask ? await build(stock, mask, MOD_TEXTS, { shot: shot.slice(0, 2) }) : stock;
-    if (my !== gen) return;  // a newer choice came in while building
-    const d = await describe(img);
+    const img = mask ? await lib.build(m.stock, mask, m.texts, isBT ? { shot: shot.slice(0, 2) } : {}) : m.stock;
+    if (my !== gen) return;  // a newer choice (or the other controller) came in while building
+    const d = await lib.describe(img);
     if (!d.valid || (mask && d.mask !== mask)) throw new Error('built image does not read back as the chosen mods: ' + d.desc);
-    const tested = TESTED[mask];
+    if (my !== gen) return;
+    const tested = lib.TESTED[mask];
     const sha = await sha256hex(img);
-    built = { mask, img, name: saveName(mask), sha, crc: crc16xmodem(img).toString(16).toUpperCase().padStart(4, '0'), label: shot[2] };
+    if (my !== gen) return;
+    built = { key, mask, img, name: lib.saveName(mask), sha, crc: crc16xmodem(img).toString(16).toUpperCase().padStart(4, '0'), label: shot[2] };
     $('buildinfo').innerHTML = `<p>${mask ? `Built <code>${esc(built.name)}</code>` : 'No mods chosen: this is the official firmware'}` +
       ` (sha256 <code>${sha.slice(0, 16)}…</code>).</p>` +
       (tested ? `<p class="ok">Same code as a build tested on a controller (${esc(tested)}).</p>` :
         `<p class="banner">This combination has not been tested on a controller (each mod was tested, not this mix). Every build is checked ` +
         'here (checksums, read-back) but that is not a hardware test.</p>') +
-      (mask & SHOTKEY ? `<p class="note">Screenshot key: ${esc(shot[2])}. The controller does not report which key it sends.</p>` : '');
+      (isBT && mask & bt.FIXEDMAC ? '<p class="bad">Fixed Bluetooth address is EXPERIMENTAL and has never been tested on a controller.</p>' : '') +
+      (isBT && mask & SHOTKEY ? `<p class="note">Screenshot key: ${esc(shot[2])}. The controller does not report which key it sends.</p>` : '');
   } catch (e) { if (my === gen) $('buildinfo').innerHTML = `<p class="bad">Build failed: ${esc(e.message)}</p>`; }
   refresh();
 }
 
 function refresh() {
   $('save').disabled = busy || !built;
-  $('flash').disabled = busy || !built || (!$('dry').checked && (!$('accept').checked || !hasBT));
+  $('flash').disabled = busy || !built || built.key !== 'bt' || (!$('dry').checked && (!$('accept').checked || !hasBT));
   $('cancel').disabled = !busy;
-  for (const el of document.querySelectorAll('#mods input, #mods select, #presets button, #stock')) el.disabled = busy;
+  for (const el of document.querySelectorAll('#mods input, #mods select, #mods button, #presets button, #stock, .tabs button, #keep, #forget')) el.disabled = busy;
+  if (!busy && $('f0')) syncMods();  // ◀ ▶ stay off at the ends
 }
 $('accept').onchange = $('dry').onchange = refresh;
 
@@ -215,7 +335,7 @@ $('save').onclick = () => {
 const guard = e => { e.preventDefault(); e.returnValue = ''; };
 $('flash').onclick = async () => {
   const dry = $('dry').checked, job = built;
-  if (busy || !job) return;
+  if (busy || !job || job.key !== 'bt') return;
   busy = true; abort = false; sent = false; $('cancel').textContent = 'Cancel'; refresh();
   $('bar').value = 0; $('status').textContent = dry ? 'Dry run...' : 'Connecting...';
   let t = null, lock = null;
@@ -266,5 +386,5 @@ $('cancel').onclick = () => {  // no confirm(): a modal dialog would stall the t
   setTimeout(() => { if (!abort) $('cancel').textContent = 'Cancel'; }, 5000);
 };
 $('copy').onclick = () => navigator.clipboard.writeText(lines.join('\n')).then(() => { $('copy').textContent = 'Copied'; }, e => log('Copy failed: ' + e.message));
-drawMods(); rebuild();
+setModel(key, true); loadKept();
 </script></body></html>

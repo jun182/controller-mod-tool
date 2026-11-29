@@ -38,6 +38,7 @@ uses Python's `curses` module and BlueZ's `bluetoothctl`); on Windows or macOS u
 | Input speed | Standard (~27 updates/s, stock) / Fast (~58/s) / Fastest (~115/s) | tested together with independent back buttons |
 | Stick smoothing | Stock (two filters: ~24 ms + ~8 ms lag on slow moves) / Light (first filter off) / Off (both off) | tested on one controller: no idle jitter measured, feels good in games |
 | Screenshot button | stock (phone screenshot: Volume Down + Power) / **Share** (seen natively as the Share button, e.g. by Nightjar; a Steam host can treat it as Quick Access) / Android Back / a keyboard key (Print Screen, F13 or any key combo you type) | Share and Back tested; keyboard key tested with F13 on a test build (2 bytes different from the current version) |
+| Bluetooth address | stock (a new address every time you pair) / fixed (keeps the same address, so a phone's or PC's old pairing could stay valid) | **EXPERIMENTAL, NOT TESTED on any controller.** It may not help (the controller may still only accept the device paired last). Only try it on a controller you can afford to lose |
 
 Faster input speed makes the Bluetooth radio work more often, so it probably uses more battery (not measured yet).
 It can also disturb DS4 mode if your phone is paired with the controller in both modes. Combinations without the
@@ -115,16 +116,22 @@ Whatever the source, the app only applies mods to a file that is byte-identical 
 (sha256 `8e5d2d0c49eecbc9e9bad78adf11e9e43a501c088693c9fdd4eea46978768160`). For the MFi the same applies to
 `G8-Plus-MFi-firmware-8900.zip` (ota.bin sha256 `3c35f03453e97eedcc0e47bc59423f8c4c27d242e651918114737a98c0774fc5`).
 
-## Browser version (G8+ Bluetooth)
+## Browser version (G8+ Bluetooth and G8+ MFi)
 
 No install needed: open **https://jun182.github.io/controller-mod-tool/web/app.html** in **Chrome or Edge** (Windows,
 macOS, Linux or Android; Firefox, Safari and iPhone/iPad browsers can't talk to Bluetooth devices). Pick GameSir's
-official 2.20 firmware file, choose the mods or a preset, then either save the zip for the GameSir phone app ("local
+official firmware file (the page links to GameSir's download; it can keep the file in your browser so you pick it
+only once), choose the mods or a preset (**Stock**, **Faster**, **Fastest**: every non-stock preset turns on the
+independent back buttons and makes the screenshot button Android Back), then either save the zip for the GameSir phone app ("local
 file") or flash over Bluetooth. To flash, the controller must be in Android mode (green light) **and in pairing mode**
 (light flashing rapidly), not connected to a phone or PC. A flash takes about 3 minutes.
 
+The **G8+ MFi (wired)** tab builds the MFi zip from the official 8900 file; flash it with the GameSir phone app
+("local file"), like the terminal app. The page says when a combination has not been tested on a controller. The
+fixed Bluetooth address mod is **EXPERIMENTAL and untested** there too.
+
 It builds the same firmware as the terminal app, checked byte for byte. It can't read back which mods a controller
-already has, and it doesn't support the G8+ MFi yet. Tested with Edge on Windows.
+already has. Flashing over Bluetooth was tested with Edge on Windows.
 
 ## Updates
 

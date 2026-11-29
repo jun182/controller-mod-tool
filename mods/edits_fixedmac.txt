@@ -1,0 +1,6 @@
+# EXPERIMENTAL: fixed Bluetooth address in Android mode (green, modes 5/6). Untested on hardware.
+# Stock pairing (0x1E0ADA4..0x1E0ADBC) bumps a pairing counter (b[0x6B00+1122]) and adds it to byte 2 of the BLE
+# address, so every pairing = a new address. Here the 6 instructions that do that (counter+1, store, add to MAC
+# byte 2, store; 0x1E0ADAE..0x1E0ADB9, 12 bytes) become nops. The get/set of the address around them stay, so the
+# address is simply left as it is. Mode 10 (G-Touch / app OTA) is untouched.
+0adae:000000000000000000000000

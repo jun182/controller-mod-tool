@@ -49,6 +49,11 @@ export const FEATURES = [
     [SHOTKEY, 'F13 key', 'a keyboard key no PC or phone uses by default: bind it in Steam, Nightjar etc. (Linux desktops treat F13 as \'Tools\')'],
     [SHOTKEY, 'Custom key', 'any key or combo, e.g. ctrl+shift+f12'],
   ]],
+  ['Bluetooth address (experimental, untested)', [
+    [0, 'Stock', 'a new address every time you pair (old pairings stop working: remove and pair again)'],
+    [FIXEDMAC, 'Fixed (EXPERIMENTAL, UNTESTED)', 'keeps the same address when you pair again, so the phone\'s entry stays valid. ' +
+      'Not tested on a controller; the controller may still accept only the device paired last'],
+  ]],
 ];
 export const SHOT_FEATURE = 3, SHOT_CUSTOM = 5;
 export const SHOT_PRESETS = { 3: [0, 0x46, 'Print Screen'], 4: [0, 0x68, 'F13'] };
@@ -153,9 +158,9 @@ export function parseEdits(text, name = 'edits') {
   return out;
 }
 
-const sortEdits = edits => edits.slice().sort((a, b) => a[0] - b[0] || cmpBytes(a[1], b[1]));
+export const sortEdits = edits => edits.slice().sort((a, b) => a[0] - b[0] || cmpBytes(a[1], b[1]));
 function cmpBytes(a, b) { for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i]; return a.length - b.length; }
-function checkOverlap(edits) {
+export function checkOverlap(edits) {
   for (let i = 1; i < edits.length; i++) if (edits[i - 1][0] + edits[i - 1][1].length > edits[i][0]) throw new Error(`edits overlap at 0x${edits[i][0].toString(16)}`);
 }
 

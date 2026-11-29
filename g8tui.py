@@ -68,9 +68,9 @@ REPO = "jun182/controller-mod-tool"  # GitHub; releases are tagged v<VERSION>
 MARKER_OFFSET = 0x2C124
 MARKER_STOCK, MARKER_717, MARKER_BASE, MARKER_BASE2, MARKER_SHOT, MARKER_BACK, MARKER_SHARE = 0x3B, 0x3A, 0x20, 0x40, 0x60, 0x80, 0xA0
 IMAGE_SIZE = 393908            # every G8+ BT image built on 2.20 (stock and ours) has exactly this size
-HAT_ITEM = re.compile(rb"\x35\x00\x46(.)\x01\x65\x14", re.S)  # hat: phys min 0, phys max 0x01xx, unit (Report Map)
+HAT_ITEM = re.compile(rb"\x35\x00\x46(.)([\x01\x02])\x65\x14", re.S)  # hat: phys min 0, phys max 0x01xx (0x02xx = fixed-address build), unit
 
-PADDLES, RATE58, RATE115, STICKRAW, STICKRAW2, SHOTKEY, SHOTBACK, SHOTSHARE = 1, 2, 4, 8, 16, 32, 64, 128
+PADDLES, RATE58, RATE115, STICKRAW, STICKRAW2, SHOTKEY, SHOTBACK, SHOTSHARE, FIXEDMAC = 1, 2, 4, 8, 16, 32, 64, 128, 256
 MODS_DIRS = [TOOLS / "mods", CR / "v7.17"]  # (tools/mods also exists in the private repo, for newer mods)  # public layout: mods/ next to the app; private repo: claude-re/v7.17
 MAX_FILE = 4_000_000  # bytes; firmware files are ~0.4 MB, anything much bigger is not one
 EDITS = {  # mask bit -> edit files (offset:hex lines), the same files the tested builds were made from
@@ -82,6 +82,7 @@ EDITS = {  # mask bit -> edit files (offset:hex lines), the same files the teste
     SHOTKEY: ["edits_kbshot.txt"],
     SHOTBACK: ["edits_shotback.txt"],
     SHOTSHARE: ["edits_shotshare.txt"],
+    FIXEDMAC: ["edits_fixedmac.txt"],
 }
 # Masks whose code is byte-identical to a build tested on hardware (only the marker byte differs).
 TESTED = {0: "stock", PADDLES: "7.1", PADDLES | RATE58: "7.13/7.15", PADDLES | RATE58 | RATE115: "7.17",
@@ -127,6 +128,11 @@ FEATURES = [
     ]),
 ]
 SHOT_FEATURE = len(FEATURES) - 1
+FEATURES.append(("Bluetooth address (experimental, untested)", False, [
+    (0, "Bluetooth address: stock", "a new address every time you pair (old pairings stop working: remove and pair again)", None),
+    (FIXEDMAC, "Bluetooth address: fixed (EXPERIMENTAL, UNTESTED)", "keeps the same address when you pair again, so the phone's "
+     "entry stays valid. Not tested on a controller; the controller may still accept only the device paired last", None),
+]))
 SHOT_PRESETS = {3: (0, 0x46, "Print Screen"), 4: (0, 0x68, "F13")}  # level -> (modifiers, HID key, label)
 SHOT_CUSTOM = 5  # level index of "custom key"
 SHOT_TEMPLATE = bytes.fromhex("c2ff00006800")  # 'r2 = 0x00680000' (F13) in edits_kbshot.txt: u32 = mods | key << 16
@@ -231,11 +237,12 @@ def mask_from_report_map(report_map: bytes) -> tuple[int | None, str]:
     if not m:
         return None, "unknown (no hat descriptor found)"
     b = m.group(1)[0]
-    if b == MARKER_STOCK:
+    fixed = FIXEDMAC if m.group(2)[0] == 2 else 0  # hat physical max high byte 0x02 = fixed-address build
+    if b == MARKER_STOCK and not fixed:
         return None, f"GameSir stock {BASE} (or an early test build without a marker)"
-    if b == MARKER_717:
+    if b == MARKER_717 and not fixed:
         return PADDLES | RATE58 | RATE115, f"Modified firmware (GameSir {BASE} + mods)"
-    mask = (b & 0x0F if b & 0xF0 == MARKER_BASE else b & 0x1F if b & 0xF0 == MARKER_BASE2 | 0x10
+    mask = fixed | (b & 0x0F if b & 0xF0 == MARKER_BASE else b & 0x1F if b & 0xF0 == MARKER_BASE2 | 0x10
             else SHOTKEY | b & 0x1F if b & 0xE0 == MARKER_SHOT else SHOTBACK | b & 0x1F if b & 0xE0 == MARKER_BACK
             else SHOTSHARE | b & 0x1F if b & 0xE0 == MARKER_SHARE else 0)
     if mask and mask == mask_of(levels_of(mask)):
@@ -372,7 +379,7 @@ def marker_of(mask: int) -> int:
         return MARKER_BACK | mask & 0x1F
     if mask & SHOTSHARE:
         return MARKER_SHARE | mask & 0x1F
-    return (MARKER_BASE2 if mask & 0x10 else MARKER_BASE) | mask
+    return (MARKER_BASE2 if mask & 0x10 else MARKER_BASE) | mask & 0x1F
 
 
 def build_bytes(stock_enc: bytes, mask: int, marker: int | None, step=lambda name: None,
@@ -398,7 +405,8 @@ def build_bytes(stock_enc: bytes, mask: int, marker: int | None, step=lambda nam
             raise ValueError("edits_kbshot.txt: key template not found")
         edits = fixed
     if marker is not None:
-        edits = sorted(edits + [(MARKER_OFFSET, bytes([marker]))])
+        edits = sorted(edits + [(MARKER_OFFSET, bytes([marker]))]
+                       + ([(MARKER_OFFSET + 1, b"\x02")] if mask & FIXEDMAC else []))
     plain = g8fw.crypt(stock_enc)
     patched = g8fw.apply_edits(plain, edits)
     step("build")
@@ -421,7 +429,7 @@ def selftest() -> int:
         print(f"mods {mask:x} -> {ref}: {'identical' if same else 'DIFFERENT'}")
         ok &= same
     for mask in sorted({mask_of([a, b, c, d]) for a in range(2) for b in range(3) for c in range(3)
-                        for d in (0, 1, 2, 3)} - {0}):
+                        for d in (0, 1, 2, 3)} - {0}) + [FIXEDMAC, FIXEDMAC | PADDLES | RATE58 | RATE115 | SHOTSHARE]:
         valid, _desc, back = describe_image(build_bytes(stock, mask, marker_of(mask)))
         print(f"mods {mask:x}: valid {valid}, marker reads back as {back}")
         ok &= valid and back == mask
