@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G8+ GATT probe (read-only)</title>
+<style>
+body{font:16px system-ui,sans-serif;margin:16px;max-width:60em}
+button{font-size:1.1em;padding:.6em 1em;margin:.3em .3em .3em 0}
+pre{background:#eee;color:#111;padding:.7em;overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+@media(prefers-color-scheme:dark){body{background:#111;color:#eee}pre{background:#222;color:#eee}}
+</style></head><body>
+<h1>G8+ GATT probe</h1>
+<p><b>Read-only.</b> Connects, lists services and characteristics (name, properties). Reads nothing, writes nothing, subscribes to nothing.
+Use the <b>spare</b> controller, on in green (Android) mode, not connected to a phone or PC.</p>
+<button id="go">Connect and list</button><button id="any">Fallback: show all devices</button><button id="copy" disabled>Copy result</button>
+<pre id="out">Not run yet.</pre>
+<script>
+const out = document.getElementById('out');
+const lines = [];
+const log = s => { lines.push(s); out.textContent = lines.join('\n'); };
+const u16 = n => '0000' + n.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb';
+// Web Bluetooth only exposes services named up front; this list is a guess at what the G8+ may have.
+const CANDIDATES = [0x1800, 0x1801, 0x180a, 0x180f, 0x1812, 0xff10, 0xff00, 0xff01, 0xfff0, 0xffe0, 0xfee7, 0xae00, 0xae30, 0xfd00]
+  .map(u16);
+const PN = ['broadcast','read','writeWithoutResponse','write','notify','indicate','authenticatedSignedWrites','reliableWrite','writableAuxiliaries'];
+const pstr = p => PN.filter(n => p[n]).join(', ') || '(none)';
+
+let busy = false;
+async function run(acceptAll) {
+  if (busy) return;
+  busy = true;
+  lines.length = 0;
+  log('UA: ' + navigator.userAgent);
+  let dev, wasConnected = false;
+  try {
+  if (!navigator.bluetooth) { log('FAIL: navigator.bluetooth missing (need Chrome/Edge, HTTPS or localhost). secureContext=' + window.isSecureContext); return; }
+    dev = await navigator.bluetooth.requestDevice(acceptAll
+      ? { acceptAllDevices: true, optionalServices: CANDIDATES }
+      : { filters: [{ namePrefix: 'GameSir' }], optionalServices: CANDIDATES });
+    log('Picked: ' + dev.name + '  id=' + dev.id);
+    const srv = await dev.gatt.connect();
+    wasConnected = true;
+    log('GATT connected.');
+    let services = [], enumErr = false;
+    try { services = await srv.getPrimaryServices(); }
+    catch (e) { enumErr = true; log('getPrimaryServices() failed: ' + e.name + ': ' + e.message); }
+    log('Services visible: ' + services.length);
+    let ff11 = false, ff12 = false;
+    for (const s of services) {
+      log('Service ' + s.uuid);
+      let chars = [];
+      try { chars = await s.getCharacteristics(); }
+      catch (e) { enumErr = true; log('  getCharacteristics() failed: ' + e.name + ': ' + e.message); continue; }
+      for (const c of chars) {
+        log('  Char ' + c.uuid + '  props: ' + pstr(c.properties));
+        if (c.uuid === u16(0xff11)) ff11 = true;
+        if (c.uuid === u16(0xff12)) ff12 = true;
+      }
+    }
+    // probe the OTA service and its characteristics directly too (discovery only), in case enumeration hid them
+    let ff10 = null;
+    try { ff10 = await srv.getPrimaryService(u16(0xff10)); log('getPrimaryService(FF10): found'); }
+    catch (e) { log('getPrimaryService(FF10): ' + e.name + ': ' + e.message); }
+    if (ff10) for (const [n, f] of [['FF11', 0xff11], ['FF12', 0xff12]]) {
+      try { await ff10.getCharacteristic(u16(f)); log('getCharacteristic(' + n + '): found'); if (f === 0xff11) ff11 = true; else ff12 = true; }
+      catch (e) { log('getCharacteristic(' + n + '): ' + e.name + ': ' + e.message); }
+    }
+    log('');
+    const verdict = (v, n) => v ? 'YES' : (enumErr ? 'NOT SEEN, but enumeration had errors (see above): unknown' : 'NOT SEEN (only services in the guessed list were searched)');
+    log('OTA characteristic FF11: ' + verdict(ff11) + ' / FF12: ' + verdict(ff12));
+    log('Done (nothing was written).');
+  } catch (e) { log('FAIL: ' + e.name + ': ' + e.message); }
+  finally {
+    try { if (dev && dev.gatt.connected) { dev.gatt.disconnect(); log('Disconnected.'); } else if (wasConnected) log('Link already closed by the device.'); } catch (e) { log('disconnect error: ' + e.message); }
+    document.getElementById('copy').disabled = false;
+    busy = false;
+  }
+}
+document.getElementById('go').onclick = () => run(false);
+document.getElementById('any').onclick = () => run(true);
+document.getElementById('copy').onclick = () => navigator.clipboard.writeText(lines.join('\n'))
+  .then(() => { document.getElementById('copy').textContent = 'Copied'; }, e => log('Copy failed: ' + e.message + ' (select the text manually)'));
+</script></body></html>

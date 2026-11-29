@@ -7,5 +7,6 @@ research repo (local folder `~/Desktop/_claude-projects/g8-paddles`) by its `too
 - **Code or mod-file changes:** make them in the research repo, run its export script into this folder, then run
   `python3 g8tui.py --selftest` here and commit.
 - **Edited directly here:** only `README.md`, `LICENSE`, `.gitignore` and this file.
+- **`web/`** (GitHub Pages, browser tool): copied by hand from the research repo's `web/` (not in the export script yet).
 - **Never commit** firmware images, vendor download URLs or `known_controllers.json`. This repo is public.
 - Anything pushed here is public: show the user the exact change and get an OK before pushing.
