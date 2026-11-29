@@ -168,7 +168,9 @@ export async function flash(transport, data, hooks = {}) {
   if (blockSize === 0) throw new Error('controller reported a zero block size');
   const blocks = Math.ceil(data.length / blockSize);
   log(`Block size ${blockSize}, ${blocks} blocks`);
-  let index = 0, lastIndex = -1, same = 0;
+  let index = 0, lastIndex = -1, same = 0, acked = 0, writes = 0;
+  const t0 = now();
+  try {
   while (index < blocks) {
     check();
     same = index === lastIndex ? same + 1 : 0;
@@ -178,11 +180,18 @@ export async function flash(transport, data, hooks = {}) {
     const piece = data.subarray(index * blockSize, (index + 1) * blockSize);
     for (let off = 0; off < piece.length; off += WRITE_SLICE) {
       await transport.writeData(piece.slice(off, off + WRITE_SLICE));
+      writes++;
       if (hooks.delayMs) await sleep(hooks.delayMs);
     }
     const ack = await response(0x52);
+    acked = ack.nextOffset;
     index = blockIndex(ack.nextOffset, blockSize);
+    if (index % 100 === 0 && index !== lastIndex) log(`acked ${acked} B (block ${index}/${blocks}), ${((now() - t0) / 1000).toFixed(1)} s`);
     if (hooks.progress) hooks.progress(Math.min(ack.nextOffset, data.length), data.length);
+  }
+  } catch (e) {
+    e.message += ` [at block ${index}/${blocks}, last ack ${acked} B, ${writes} data writes, ${((now() - t0) / 1000).toFixed(1)} s into data]`;
+    throw e;
   }
   await sleep(100);
   await command(0x53);
