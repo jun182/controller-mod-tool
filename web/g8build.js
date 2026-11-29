@@ -29,7 +29,7 @@ export const TESTED = {
 export const FEATURES = [
   ['Back buttons', [
     [0, 'Stock', 'copy a face button (programmable)'],
-    [PADDLES, 'Independent', 'L4 = BUTTON_C, R4 = BUTTON_Z. Set both paddles to unmapped (null) in the GameSir app, or they still copy a face button'],
+    [PADDLES, 'Independent', 'L4 = BUTTON_C, R4 = BUTTON_Z. Set both paddles to unmapped (null) in the official app, or they still copy a face button'],
   ]],
   ['Input speed', [
     [0, 'Standard (stock)', '~27 updates per second'],
@@ -228,7 +228,7 @@ function findAll(d, pat) {
 // ---------- g8tui.describe_image ----------
 // -> { valid, desc, mask } (mask null = stock / unknown)
 export async function describe(enc) {
-  if (await sha256hex(enc) === STOCK_SHA256) return { valid: true, desc: `official GameSir ${BASE}, unmodified`, mask: null };
+  if (await sha256hex(enc) === STOCK_SHA256) return { valid: true, desc: `official ${BASE}, unmodified`, mask: null };
   if (enc.length !== IMAGE_SIZE) return { valid: false, desc: `not a G8+ Bluetooth firmware based on ${BASE} (size ${enc.length}, expected ${IMAGE_SIZE})`, mask: null };
   const plain = crypt(enc);
   if (!check(plain)) return { valid: false, desc: 'not a valid G8+ Bluetooth firmware (layout or checksums don\'t match)', mask: null };
@@ -240,12 +240,12 @@ export async function describe(enc) {
 
 export function maskFromMarker(b, high) {
   const fixed = high === 2 ? FIXEDMAC : 0;
-  if (b === MARKER_STOCK && !fixed) return { mask: null, desc: `GameSir stock ${BASE} (or an early test build without a marker)` };
-  if (b === MARKER_717 && !fixed) return { mask: PADDLES | RATE58 | RATE115, desc: `Modified firmware (GameSir ${BASE} + mods)` };
+  if (b === MARKER_STOCK && !fixed) return { mask: null, desc: `Stock ${BASE} (or an early test build without a marker)` };
+  if (b === MARKER_717 && !fixed) return { mask: PADDLES | RATE58 | RATE115, desc: `Modified firmware (${BASE} + mods)` };
   const hi = b & 0xF0, top = b & 0xE0;
   const mask = fixed | (hi === MARKER_BASE ? b & 0x0F : hi === (MARKER_BASE2 | 0x10) ? b & 0x1F : top === MARKER_SHOT ? SHOTKEY | b & 0x1F
     : top === MARKER_BACK ? SHOTBACK | b & 0x1F : top === MARKER_SHARE ? SHOTSHARE | b & 0x1F : 0);
-  if (mask && mask === (maskOf(levelsOf(mask)) | (mask & FIXEDMAC))) return { mask, desc: `Modified firmware (GameSir ${BASE} + mods)` };
+  if (mask && mask === (maskOf(levelsOf(mask)) | (mask & FIXEDMAC))) return { mask, desc: `Modified firmware (${BASE} + mods)` };
   return { mask: null, desc: `Unknown firmware (marker 0x${b.toString(16).padStart(2, '0')}, newer than this tool?)` };
 }
 

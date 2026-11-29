@@ -1,4 +1,4 @@
-// Web Bluetooth transport for g8ota.flash(): GameSir-G8+ OTA service FF10 (control FF11 notify/write, data FF12).
+// Web Bluetooth transport for g8ota.flash(): G8+ OTA service FF10 (control FF11 notify/write, data FF12).
 // Same code as web/flash.html (proven on the spare 2026-11-29), moved here for web/app.html.
 const u16 = n => '0000' + n.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb';
 
