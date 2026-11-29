@@ -1,48 +1,81 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>G8+ Mod Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--fg:#111;--box:#eee;--warn:#fff3c4;--bad:#ffd6d6;--ok:#d8f5d8;--mute:#666}
-@media(prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--box:#222;--warn:#4a3d00;--bad:#5a1a1a;--ok:#1a4a1a;--mute:#aaa}}
-body{font:16px system-ui,sans-serif;margin:16px;max-width:60em;background:var(--bg);color:var(--fg)}
-button{font-size:1.05em;padding:.55em 1em;margin:.3em .3em .3em 0}
-pre{background:var(--box);padding:.7em;overflow-x:auto;white-space:pre-wrap;word-break:break-all;max-height:20em}
-.banner{background:var(--warn);padding:.6em;border-radius:4px}
-.bad{background:var(--bad);padding:.5em;border-radius:4px}.ok{background:var(--ok);padding:.5em;border-radius:4px}
-fieldset{border:1px solid var(--box);border-radius:6px;margin:.6em 0;padding:.4em .8em}
-legend{font-weight:600}
-label.opt{display:block;margin:.25em 0}
-.note{color:var(--mute);font-size:.9em;margin-left:1.6em;display:block}
-progress{width:100%;height:1.5em}
-h2{font-size:1.15em;margin-top:1.4em}
-code{word-break:break-all}
+:root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--fg:#1b1d21;--mute:#5f6670;--line:#d9dce1;--accent:#2a7de1;--accentfg:#fff;
+  --warn:#fff3c4;--warnfg:#5a4500;--bad:#ffdada;--badfg:#7a1010;--ok:#d9f3dc;--okfg:#14501d;--chg:#c98a00;--track:#d0d4da;--log:#eceef1}
+@media(prefers-color-scheme:dark){:root{--bg:#121417;--card:#1c1f24;--fg:#e8eaed;--mute:#9aa1ab;--line:#2e333a;--accent:#4c9bff;--accentfg:#0b1220;
+  --warn:#3d3300;--warnfg:#ffe38a;--bad:#4a1717;--badfg:#ffc4c4;--ok:#143a1b;--okfg:#b8f0c0;--chg:#f0b429;--track:#3a4048;--log:#0d0f12}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{font:15px/1.45 'M PLUS Rounded 1c',system-ui,sans-serif;margin:0 auto;padding:12px 16px 24px;max-width:70em;background:var(--bg);color:var(--fg)}
+h1{font-size:1.45em;margin:.2em 0 .4em}h1 small{font-weight:400;color:var(--mute);font-size:.6em}
+h2{font-size:1.05em;margin:0 0 .5em}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.8em 1em;margin:.7em 0}
+p{margin:.4em 0}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.45em .95em;margin:.2em .3em .2em 0;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accentfg);border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+select,input[type=number],input[type=text],#custom{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.3em .45em}
+input[type=file]{max-width:100%}
+input[type=file]::file-selector-button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.35em .8em;margin-right:.6em;cursor:pointer}
+pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding:.6em;overflow-x:auto;white-space:pre-wrap;word-break:break-all;max-height:16em;font-size:.85em;margin:.4em 0 0}
+pre:empty{display:none}
+.banner{background:var(--warn);color:var(--warnfg);padding:.5em .7em;border-radius:8px}
+.bad{background:var(--bad);color:var(--badfg);padding:.45em .7em;border-radius:8px}.ok{background:var(--ok);color:var(--okfg);padding:.45em .7em;border-radius:8px}
+span.ok,span.bad{padding:.1em .4em}
+.note{color:var(--mute);font-size:.88em;display:block;margin-top:.25em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.7em}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.mod{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:.6em .8em}
+.mod.chg{border-left-color:var(--chg)}
+.mod .head{display:flex;justify-content:space-between;align-items:center;gap:.6em;font-weight:700}
+.mod .val{font-weight:700}.mod.chg .val{color:var(--chg)}
+.presets{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .4em;margin-bottom:.6em}
+.presets button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.switch{position:relative;display:inline-block;width:2.8em;height:1.55em;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch span{position:absolute;inset:0;background:var(--track);border-radius:1em;transition:.15s;cursor:pointer}
+.switch span::before{content:'';position:absolute;width:1.15em;height:1.15em;left:.2em;top:.2em;background:#fff;border-radius:50%;transition:.15s}
+.switch input:checked+span{background:var(--accent)}.switch input:checked+span::before{transform:translateX(1.25em)}
+.switch input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.slider{display:flex;align-items:center;gap:.5em;margin:.35em 0 .1em;color:var(--mute);font-size:.85em}
+.slider input{flex:1;accent-color:var(--accent)}
+.mod select{width:100%;margin-top:.35em}
+.row{display:flex;flex-wrap:wrap;gap:.3em 1.2em;align-items:center}
+progress{width:100%;height:1.2em;accent-color:var(--accent)}
+code{word-break:break-all;font-size:.9em}
 </style></head><body>
-<h1>G8+ Mod Tool <small style="font-weight:normal;color:var(--mute)">(GameSir G8+ Bluetooth, beta)</small></h1>
+<h1>G8+ Mod Tool <small>GameSir G8+ Bluetooth · beta</small></h1>
 <div id="support"></div>
-<p class="banner">Unofficial. Changes the controller's firmware. Use at your own risk; test on a controller you can afford to lose.
+<p class="banner">Unofficial. Modifies the controller's firmware. Use at your own risk; test on a controller you can afford to lose.
 If an update stops halfway: G-Touch (hold screenshot + Start ~1 s), then update with the GameSir phone app.</p>
 
-<h2>1. Official firmware file</h2>
-<p>The tool builds on GameSir's official <b>2.20</b> firmware (also circulates as "2.22"): pick
-<code>g8-bluetooth-firmware-2.20.zip</code> or its <code>ota.bin</code>. Nothing is uploaded; everything runs in this page.<br>
-<input type="file" id="stock" accept=".zip,.bin"></p>
-<div id="stockinfo"></div>
+<section><h2>1. Official firmware file</h2>
+<p>Pick GameSir's official <b>2.20</b> firmware (<code>g8-bluetooth-firmware-2.20.zip</code> or its <code>ota.bin</code>).
+Nothing is uploaded; everything runs in this page.</p>
+<p><input type="file" id="stock" accept=".zip,.bin"></p>
+<div id="stockinfo"></div></section>
 
-<h2>2. Mods</h2>
-<div id="mods"></div>
-<div id="buildinfo"></div>
+<section><h2>2. Mods</h2>
+<div class="presets">Presets: <span id="presets"></span> <span id="presetname" class="note" style="display:inline;margin:0"></span></div>
+<div id="mods" class="grid"></div>
+<div id="buildinfo"></div></section>
 
-<h2>3. Install</h2>
-<p><button id="save" disabled>Save zip (for the GameSir phone app, "local file")</button></p>
-<p>Or flash from this browser over Bluetooth: controller on in <b>green (Android) mode</b>, not connected to a phone or PC
-(turn their Bluetooth off). Takes about 3 minutes; keep this tab open and the controller close.</p>
-<p><label><input type="checkbox" id="accept"> I understand this can leave the controller needing recovery.</label><br>
-<label><input type="checkbox" id="dry"> Dry run: simulated controller, no Bluetooth</label><br>
-<label>Pause between 20-byte writes: <input type="number" id="delay" min="0" max="50" step="1" value="5" style="width:4em"> ms
-(5 worked in our test; 0 timed out once)</label></p>
-<p><button id="flash" disabled>Flash</button><button id="cancel" disabled>Cancel</button><button id="copy">Copy log</button></p>
+<section><h2>3. Install</h2>
+<div class="grid">
+<div><p><button id="save" disabled>Save zip</button><br><span class="note">For the GameSir phone app, "local file".</span></p></div>
+<div><p>Or flash over Bluetooth: controller in <b>green (Android) mode</b> and in <b>pairing mode</b> (light flashing
+rapidly), not connected to a phone or PC (turn their Bluetooth off). About 3 minutes; keep this tab open and the controller close.</p></div>
+</div>
+<p class="row"><label><input type="checkbox" id="accept"> I understand this can leave the controller needing recovery.</label>
+<label><input type="checkbox" id="dry"> Dry run (no Bluetooth)</label>
+<label>Pause <input type="number" id="delay" min="0" max="50" step="1" value="5" style="width:4em"> ms between writes</label></p>
+<p><button id="flash" class="primary" disabled>Flash</button><button id="cancel" disabled>Cancel</button><button id="copy">Copy log</button></p>
 <p><progress id="bar" max="1" value="0"></progress><br><span id="status">Idle.</span></p>
-<pre id="log"></pre>
+<pre id="log"></pre></section>
 
 <script type="module">
 import { loadFirmware, sha256hex, flash, fakeTransport, hex, crc16xmodem } from './g8ota.js';
@@ -64,16 +97,47 @@ if (!hasBT) $('support').innerHTML = '<p class="bad"><b>This browser can\'t talk
 let stock = null, levels = FEATURES.map(() => 0), customKey = 'f13', built = null, busy = false, abort = false, sent = false, gen = 0;
 
 // ---------- mod choices ----------
+const SLIDERS = [1, 2];  // Input speed, Stick smoothing: 3-step Slow..Fast like the TUI meter
+const PRESETS = [
+  ['Stock', [0, 0, 0, 0]],
+  ['Recommended', [1, 2, 2, 1]],  // = 7.93 (mods 0x1F + screenshot = Android Back)
+  ['Fastest', [1, 2, 2, 2]],      // = 7.94 (screenshot = Share)
+];
 function drawMods() {
-  $('mods').innerHTML = FEATURES.map(([title, opts], f) => `<fieldset><legend>${esc(title)}</legend>` + opts.map(([, label, note], i) =>
-    `<label class="opt"><input type="radio" name="f${f}" value="${i}"${levels[f] === i ? ' checked' : ''}> ${esc(label)}` +
-    `<span class="note">${esc(note)}</span></label>`).join('') +
-    (f === SHOT_FEATURE ? `<span id="customrow" class="note"${levels[f] === SHOT_CUSTOM ? '' : ' hidden'}>Key: <input id="custom" value="${esc(customKey)}" size="18"> <span id="customok"></span></span>` +
-      `<span class="note">${esc(SHOT_NOTE)}</span>` : '') +
-    (title === 'Input speed' ? `<span class="note">${esc(FASTER_NOTE)}</span>` : '') + '</fieldset>').join('');
-  for (let f = 0; f < FEATURES.length; f++) for (const r of document.getElementsByName('f' + f))
-    r.onchange = () => { levels[f] = Number(r.value); $('customrow').hidden = levels[SHOT_FEATURE] !== SHOT_CUSTOM; rebuild(); };
+  $('presets').innerHTML = PRESETS.map(([n], i) => `<button type="button" data-p="${i}">${esc(n)}</button>`).join('');
+  for (const b of $('presets').children) b.onclick = () => { levels = PRESETS[b.dataset.p][1].slice(); syncMods(); rebuild(); };
+  $('mods').innerHTML = FEATURES.map(([title, opts], f) => {
+    const ctl = opts.length === 2 ? `<label class="switch"><input type="checkbox" id="f${f}" aria-label="${esc(title)}"><span></span></label>` : '';
+    let body = '';
+    if (SLIDERS.includes(f)) body = `<div class="slider">Slow <input type="range" id="f${f}" min="0" max="${opts.length - 1}" step="1" aria-label="${esc(title)}"> Fast</div>`;
+    else if (opts.length > 2) body = `<select id="f${f}" aria-label="${esc(title)}">` + opts.map(([, label], i) => `<option value="${i}">${esc(label)}</option>`).join('') + '</select>';
+    if (f === SHOT_FEATURE) body += `<span id="customrow" class="note" hidden>Key: <input id="custom" type="text" value="${esc(customKey)}" size="16"> <span id="customok"></span></span>`;
+    return `<div class="mod" id="m${f}"><div class="head"><span>${esc(title)}: <span class="val" id="v${f}"></span></span>${ctl}</div>${body}` +
+      `<span class="note" id="n${f}"></span>` + (f === SHOT_FEATURE ? `<span class="note" id="shotnote" hidden>${esc(SHOT_NOTE)}</span>` : '') +
+      (title === 'Input speed' ? `<span class="note" id="fasternote" hidden>${esc(FASTER_NOTE)}</span>` : '') + '</div>';
+  }).join('');
+  for (let f = 0; f < FEATURES.length; f++) {
+    const e = $('f' + f);
+    e.oninput = e.onchange = () => { const v = e.type === 'checkbox' ? Number(e.checked) : Number(e.value);
+      if (v !== levels[f]) { levels[f] = v; syncMods(); rebuild(); } };
+  }
   $('custom').oninput = () => { customKey = $('custom').value; rebuild(); };
+  syncMods();
+}
+function syncMods() {  // controls, labels and highlights follow `levels`
+  FEATURES.forEach(([title, opts], f) => {
+    const e = $('f' + f), l = levels[f];
+    if (e.type === 'checkbox') e.checked = !!l; else e.value = String(l);
+    $('v' + f).textContent = opts[l][1];
+    $('n' + f).textContent = opts[l][2];
+    $('m' + f).classList.toggle('chg', l !== 0);
+  });
+  $('customrow').hidden = levels[SHOT_FEATURE] !== SHOT_CUSTOM;
+  $('shotnote').hidden = FEATURES[SHOT_FEATURE][1][levels[SHOT_FEATURE]][0] !== SHOTKEY;
+  $('fasternote').hidden = !levels[1];
+  const p = PRESETS.findIndex(([, lv]) => lv.every((x, i) => x === levels[i]));
+  [...$('presets').children].forEach((b, i) => b.classList.toggle('on', i === p));
+  $('presetname').textContent = p < 0 ? 'Custom' : '';
 }
 
 function shotKey() {
@@ -135,7 +199,7 @@ function refresh() {
   $('save').disabled = busy || !built;
   $('flash').disabled = busy || !built || (!$('dry').checked && (!$('accept').checked || !hasBT));
   $('cancel').disabled = !busy;
-  for (const el of document.querySelectorAll('#mods input, #stock')) el.disabled = busy;
+  for (const el of document.querySelectorAll('#mods input, #mods select, #presets button, #stock')) el.disabled = busy;
 }
 $('accept').onchange = $('dry').onchange = refresh;
 

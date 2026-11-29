@@ -5,8 +5,8 @@ version)**, firmware 2.20, and **GameSir G8+ MFi (wired)**, firmware 8900 (build
 type in the top row of the app. Terminal app for Linux, used with the arrow keys, Enter and Esc.
 
 Other GameSir models (for example the X4) and other brands are **not supported**: the edit files only match the
-firmware images listed above, and the app refuses any other file. Windows and macOS are not supported either: the app
-uses Python's `curses` module and BlueZ's `bluetoothctl`, which are Linux-only here.
+firmware images listed above, and the app refuses any other file. The terminal app is Linux-only (it
+uses Python's `curses` module and BlueZ's `bluetoothctl`); on Windows or macOS use the [browser version](#browser-version-g8-bluetooth) below.
 
 > [!CAUTION]
 > **USE AT YOUR OWN RISK. NO WARRANTY. I AM MOST DEFINITELY NOT RESPONSIBLE FOR ANY DAMAGE.**
@@ -114,6 +114,17 @@ warning). Updated with each release.
 Whatever the source, the app only applies mods to a file that is byte-identical to the official 2.20
 (sha256 `8e5d2d0c49eecbc9e9bad78adf11e9e43a501c088693c9fdd4eea46978768160`). For the MFi the same applies to
 `G8-Plus-MFi-firmware-8900.zip` (ota.bin sha256 `3c35f03453e97eedcc0e47bc59423f8c4c27d242e651918114737a98c0774fc5`).
+
+## Browser version (G8+ Bluetooth)
+
+No install needed: open **https://jun182.github.io/controller-mod-tool/web/app.html** in **Chrome or Edge** (Windows,
+macOS, Linux or Android; Firefox, Safari and iPhone/iPad browsers can't talk to Bluetooth devices). Pick GameSir's
+official 2.20 firmware file, choose the mods or a preset, then either save the zip for the GameSir phone app ("local
+file") or flash over Bluetooth. To flash, the controller must be in Android mode (green light) **and in pairing mode**
+(light flashing rapidly), not connected to a phone or PC. A flash takes about 3 minutes.
+
+It builds the same firmware as the terminal app, checked byte for byte. It can't read back which mods a controller
+already has, and it doesn't support the G8+ MFi yet. Tested with Edge on Windows.
 
 ## Updates
 

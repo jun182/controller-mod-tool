@@ -8,7 +8,7 @@ export const MAX_SIZE = 0xFFFFFF;
 // Bytes 4..15 of every G8+ Bluetooth ota.bin we have (34 builds + stock 2.20). The MFi image differs here.
 export const BT_SIGNATURE = '7a7408f0a6bf8d31c0584e9c';
 export const BT_SIZE = 393908;
-export const KNOWN = { '8e5d2d0c49eecbc9': 'official stock 2.20 (= "2.22" zips)' };  // sha256 prefix of ota.bin
+export const KNOWN = { '8e5d2d0c49eecbc9': 'official stock 2.20' };  // sha256 prefix of ota.bin
 
 export const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
 
