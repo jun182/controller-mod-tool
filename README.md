@@ -6,7 +6,7 @@ type in the top row of the app. Terminal app for Linux, used with the arrow keys
 
 Other GameSir models (for example the X4) and other brands are **not supported**: the edit files only match the
 firmware images listed above, and the app refuses any other file. The terminal app is Linux-only (it
-uses Python's `curses` module and BlueZ's `bluetoothctl`); on Windows or macOS use the [browser version](#browser-version-g8-bluetooth) below.
+uses Python's `curses` module and BlueZ's `bluetoothctl`); on Windows or macOS use the [browser version](https://jun182.github.io/controller-mod-tool/web/app.html) below.
 
 > [!CAUTION]
 > **USE AT YOUR OWN RISK. NO WARRANTY. I AM MOST DEFINITELY NOT RESPONSIBLE FOR ANY DAMAGE.**
