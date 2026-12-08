@@ -11,25 +11,40 @@ const POLY = 0x1021, KEY = 0xA80F, BLK = 32;
 const RAM_COPY = [0x51830, 0x51830 + 0x5FA4];
 
 export const MARKER_OFFSET = 0x2C124;
-const MARKER_STOCK = 0x3B, MARKER_717 = 0x3A, MARKER_BASE = 0x20, MARKER_BASE2 = 0x40, MARKER_SHOT = 0x60, MARKER_BACK = 0x80, MARKER_SHARE = 0xA0;
+const MARKER_STOCK = 0x3B, MARKER_717 = 0x3A, MARKER_BASE = 0x20, MARKER_BASE2 = 0x40, MARKER_SHOT = 0x60, MARKER_BACK = 0x80, MARKER_SHARE = 0xA0, MARKER_PAD = 0xC0;
 export const PADDLES = 1, RATE58 = 2, RATE115 = 4, STICKRAW = 8, STICKRAW2 = 16, SHOTKEY = 32, SHOTBACK = 64, SHOTSHARE = 128, FIXEDMAC = 256;
+export const MKEY = 512, SHOTPAD = 1024;  // M as its own gamepad button (R4) / screenshot = gamepad button L4 (needs MKEY)
+const MKEY_SIG = Uint8Array.from([0x05, 0x09, 0x19, 0x11, 0x29, 0x18]);  // Report Map with MKEY: buttons 17-24 (not in stock)
+const MKEY_SHOTOFF = 'edits_mkey_shotoff.txt';  // MKEY without SHOTPAD: the builder's screenshot slot stays empty
 export const EDITS = {
   [PADDLES]: ['edits_7.1_paddles.txt'], [RATE58]: ['edits_interval.txt', 'edits_accept.txt'], [RATE115]: ['edits_gate2.txt'],
   [STICKRAW]: ['edits_stick_raw.txt'], [STICKRAW2]: ['edits_stick_raw2.txt'], [SHOTKEY]: ['edits_kbshot.txt'],
   [SHOTBACK]: ['edits_shotback.txt'], [SHOTSHARE]: ['edits_shotshare.txt'], [FIXEDMAC]: ['edits_fixedmac.txt'],
+  [MKEY]: ['edits_mkey.txt'], [SHOTPAD]: ['edits_shotpad.txt'],  // MKEY replaces PADDLES' file (same builder range)
 };
+export const validMask = mask => !(mask & MKEY && !(mask & PADDLES)) && !(mask & SHOTPAD && !(mask & MKEY));
+// = g8tui.mod_files
+export function modFiles(mask) {
+  if (!validMask(mask)) throw new Error('\'M as its own button\' needs independent back buttons, screenshot L4 needs M');
+  const files = [];
+  for (const [bit, fs] of Object.entries(EDITS)) if (mask & Number(bit) && !(Number(bit) === PADDLES && mask & MKEY)) files.push(...fs);
+  if (mask & MKEY && !(mask & SHOTPAD)) files.push(MKEY_SHOTOFF);
+  return files;
+}
 // Same table as g8tui.TESTED: masks whose code is byte-identical to a build tested on hardware.
 export const TESTED = {
   0: 'stock', [PADDLES]: '7.1', [PADDLES | RATE58]: '7.13/7.15', [PADDLES | RATE58 | RATE115]: '7.17',
   [PADDLES | RATE58 | RATE115 | STICKRAW]: 'mods 0xF (2026-11-22)', [PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2]: 'mods 0x1F (2026-11-22)',
   [PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | SHOTBACK]: '7.93 (screenshot = Android Back, 2026-11-22)',
   [PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | SHOTSHARE]: '7.94 (screenshot = Share, 2026-11-22)',
+  [PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | MKEY | SHOTPAD]: '8.05 (M = R4, screenshot = L4, 2026-12-08)',
 };
 // (title, [ [mask bits, label, note] ]); level 0 = stock. Texts follow g8tui.FEATURES.
 export const FEATURES = [
   ['Back buttons', [
     [0, 'Stock', 'copy a face button (programmable)'],
     [PADDLES, 'Independent', 'L4 = BUTTON_C, R4 = BUTTON_Z. Set both paddles to unmapped (null) in the official app, or they still copy a face button'],
+    [PADDLES | MKEY, 'Independent + M as its own button', 'back buttons as above; M = gamepad button 18 (Android/Nightjar: R4). M\'s shortcuts (turbo, macros, vibration level, mapping) are gone'],
   ]],
   ['Input speed', [
     [0, 'Standard (stock)', '~27 updates per second'],
@@ -48,6 +63,7 @@ export const FEATURES = [
     [SHOTKEY, 'Print Screen key', 'a keyboard key: PCs take a screenshot; bind it in your apps'],
     [SHOTKEY, 'F13 key', 'a keyboard key no PC or phone uses by default: bind it in Steam, Nightjar etc. (Linux desktops treat F13 as \'Tools\')'],
     [SHOTKEY, 'Custom key', 'any key or combo, e.g. ctrl+shift+f12'],
+    [SHOTPAD, 'Gamepad button L4', 'gamepad button 17 (Android/Nightjar: L4), held while you hold it; needs \'M as its own button\' (picking it turns that on)'],
   ]],
   ['Bluetooth address (experimental, untested)', [
     [0, 'Stock', 'a new address every time you pair (old pairings stop working: remove and pair again)'],
@@ -55,7 +71,14 @@ export const FEATURES = [
       'Not tested on a controller; the controller may still accept only the device paired last'],
   ]],
 ];
-export const SHOT_FEATURE = 3, SHOT_CUSTOM = 5;
+export const SHOT_FEATURE = 3, SHOT_CUSTOM = 5, SHOT_PAD = 6, BACK_FEATURE = 0, BACK_MKEY = 2;
+// = g8tui.fix_levels: screenshot L4 needs M as its own button (picking L4 turns M on; turning M off resets the screenshot)
+export function fixLevels(levels, changed) {
+  if (levels[SHOT_FEATURE] === SHOT_PAD && levels[BACK_FEATURE] !== BACK_MKEY) {
+    if (changed === SHOT_FEATURE) levels[BACK_FEATURE] = BACK_MKEY; else levels[SHOT_FEATURE] = 0;
+  }
+  return levels;
+}
 export const SHOT_PRESETS = { 3: [0, 0x46, 'Print Screen'], 4: [0, 0x68, 'F13'] };
 export const FASTER_NOTE = 'Faster uses more battery (the Bluetooth radio wakes up more often; how much is not measured yet). ' +
   'Can disturb DS4 mode if your phone is paired in both modes.';
@@ -76,8 +99,8 @@ export function parseCombo(text) {
   const parts = text.toLowerCase().replace(/ /g, '').split('+').filter(Boolean);
   let mods = 0; const keys = [];
   for (const p of parts) {
-    if (p in HID_MODS) mods |= HID_MODS[p];
-    else if (p in HID_KEYS) keys.push(p);
+    if (Object.hasOwn(HID_MODS, p)) mods |= HID_MODS[p];
+    else if (Object.hasOwn(HID_KEYS, p)) keys.push(p);
     else throw new Error(`unknown key '${p}'`);
   }
   if (keys.length !== 1) throw new Error(keys.length ? 'only one key (plus modifiers)' : 'no key given');
@@ -96,6 +119,7 @@ export function levelsOf(mask) {
 export const maskOf = levels => FEATURES.reduce((m, [, lv], i) => m | lv[levels[i]][0], 0);
 
 export function markerOf(mask) {
+  if (mask & SHOTPAD) return MARKER_PAD | mask & 0x1F;
   if (mask & SHOTKEY) return MARKER_SHOT | mask & 0x1F;
   if (mask & SHOTBACK) return MARKER_BACK | mask & 0x1F;
   if (mask & SHOTSHARE) return MARKER_SHARE | mask & 0x1F;
@@ -193,7 +217,7 @@ export function seal(plain, p, edits) {
 export async function build(stockEnc, mask, texts, { marker = markerOf(mask), shot = [0, 0x68] } = {}) {
   if (await sha256hex(stockEnc) !== STOCK_SHA256) throw new Error(`base is not the official ${BASE}`);
   let edits = [];
-  for (const [bit, files] of Object.entries(EDITS)) if (mask & Number(bit)) for (const f of files) {
+  for (const f of modFiles(mask)) {
     if (!(f in texts)) throw new Error(`mod file ${f} missing`);
     edits.push(...parseEdits(texts[f], f));
   }
@@ -235,17 +259,19 @@ export async function describe(enc) {
   const h = plain.subarray(MARKER_OFFSET - 3, MARKER_OFFSET + 4);
   if (!(h[0] === 0x35 && h[1] === 0x00 && h[2] === 0x46 && (h[4] === 1 || h[4] === 2) && h[5] === 0x65 && h[6] === 0x14))
     return { valid: false, desc: `not a G8+ Bluetooth firmware based on ${BASE} (Report Map not where expected)`, mask: null };
-  return { valid: true, ...maskFromMarker(h[3], h[4]) };
+  const rm = plain.subarray(MARKER_OFFSET - 3, MARKER_OFFSET + 0x80);  // hat + the buttons 17-24 spot (= g8tui.describe_image)
+  return { valid: true, ...maskFromMarker(h[3], h[4], findAll(rm, MKEY_SIG).length > 0) };
 }
 
-export function maskFromMarker(b, high) {
+export function maskFromMarker(b, high, mkey = false) {
   const fixed = high === 2 ? FIXEDMAC : 0;
   if (b === MARKER_STOCK && !fixed) return { mask: null, desc: `Stock ${BASE} (or an early test build without a marker)` };
   if (b === MARKER_717 && !fixed) return { mask: PADDLES | RATE58 | RATE115, desc: `Modified firmware (${BASE} + mods)` };
   const hi = b & 0xF0, top = b & 0xE0;
-  const mask = fixed | (hi === MARKER_BASE ? b & 0x0F : hi === (MARKER_BASE2 | 0x10) ? b & 0x1F : top === MARKER_SHOT ? SHOTKEY | b & 0x1F
-    : top === MARKER_BACK ? SHOTBACK | b & 0x1F : top === MARKER_SHARE ? SHOTSHARE | b & 0x1F : 0);
-  if (mask && mask === (maskOf(levelsOf(mask)) | (mask & FIXEDMAC))) return { mask, desc: `Modified firmware (${BASE} + mods)` };
+  let mask = fixed | (hi === MARKER_BASE ? b & 0x0F : hi === (MARKER_BASE2 | 0x10) ? b & 0x1F : top === MARKER_SHOT ? SHOTKEY | b & 0x1F
+    : top === MARKER_BACK ? SHOTBACK | b & 0x1F : top === MARKER_SHARE ? SHOTSHARE | b & 0x1F : top === MARKER_PAD ? SHOTPAD | b & 0x1F : 0);
+  if (mask && mkey) mask |= MKEY;
+  if (mask && validMask(mask) && mask === (maskOf(levelsOf(mask)) | (mask & FIXEDMAC))) return { mask, desc: `Modified firmware (${BASE} + mods)` };
   return { mask: null, desc: `Unknown firmware (marker 0x${b.toString(16).padStart(2, '0')}, newer than this tool?)` };
 }
 

@@ -1,0 +1,5 @@
+# Screenshot button -> gamepad button 17 (Android L4); needs edits_mkey.txt (descriptor + builder). = claude-re/v8.05.
+# Builder slot: r3 = r0 >> 5; r6 <= insert(r3, p:0, l:1) (screenshot = r0 bit 5 -> pad byte bit 0)
+179a4:83a5a6e10430
+# no consumer key: report byte 0 = 0 (was 0x41 VolDown+Power stock); 178c0 stays stock 'r0 = 0'
+178bc:4020

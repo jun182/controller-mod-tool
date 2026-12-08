@@ -90,6 +90,7 @@ warning). Updated with each release.
 | independent | Fastest | Light | yes |
 | independent | Fastest | Off | yes |
 | independent | Fastest | Off, screenshot = Share | yes |
+| independent + M as its own button (R4) | Fastest | Off, screenshot = gamepad button L4 | yes |
 | independent | Fastest | Off, screenshot = Android Back | yes |
 
 **G8+ MFi** (firmware 8900)

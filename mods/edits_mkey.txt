@@ -1,0 +1,17 @@
+# M button as its own gamepad button (G8+ BT 2.20, green/Android mode) = claude-re/v8.05 (user-tested 2026-12-08)
+# minus the screenshot slot 0x179a4 (edits_shotpad.txt or edits_mkey_shotoff.txt fills it). Replaces edits_7.1_paddles.txt.
+# Report builder 0x1E17944..0x1E179DC (source claude-re/v8.05/green_m.s): paddles as in 7.1, plus M -> pad byte bit 1
+#   (report byte 9; button 18, Android R4).
+17944:4a4563e10300321903a163e11830321983a663e14030321985af53a7321943e05702d8eee033b6e1843166a1b3a6a2e10431b3a1a2e18432ca454a4663e10250321983a863e10c30321983ae63e11030321963e12010321983ab63e140303219
+179aa:b5e184065219ca464120422043e01e0150e805803a81d8eee0228241123fca4750e80468d8eee0138141113f4016c948ce49
+# skip the M gate (memset raw 596-599 + h[282] countdown that centres the sticks at 0x1E03158): goto 0x1E15FDA
+15fb0:04940000
+# M+d-pad no longer eats the d-pad: 0x1E15E5E mask 0x6 -> 0x2
+15e5e:30ea02c0
+# Report Map: pad byte -> buttons 17-24, same 210 B (drop redundant hat-pad 75 04/95 01 and two 15 00).
+#   g8tui/web app read 'M on' back from this (05 09 19 11 29 18 = buttons 17-24 is not in stock).
+2c12c:814281010509190129102501750195108102050226ff0009c409c59502750881020509191129182501750195088102c0
+# M hidden from the stock combos (turbo, macros, vibration, mapping): the companion copy 0x1E134D2 puts M
+#   (b[r14+174] bit 2) into raw 599 bit 3 (no stock reader) instead of bit 2.
+134d2:63e1f720
+134d6:3223

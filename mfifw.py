@@ -45,7 +45,7 @@ def entries(a):
     for i in range(3):
         e = a[i * 32:(i + 1) * 32]
         hc, dc, addr, ln = struct.unpack('<HHII', e[:12])
-        out.append(dict(i=i, hc=hc, dc=dc, addr=addr, len=ln, name=e[16:].split(b'\0')[0].decode()))
+        out.append(dict(i=i, hc=hc, dc=dc, addr=addr, len=ln, name=e[16:].split(b'\0')[0].decode('latin-1')))
     return out
 
 
@@ -76,6 +76,11 @@ def check(a, quiet=False):
     ok = True
     for e in entries(a):
         lo, hi = rng(e)
+        if not 0 <= lo <= hi <= len(a):  # same bounds check as mfibuild.js check()
+            ok = False
+            if not quiet:
+                print('  %-14s data 0x%05x-0x%05x  out of bounds  BAD' % (e['name'], lo, hi))
+            continue
         h, c = crc16(a[e['i'] * 32 + 2:(e['i'] + 1) * 32]), crc16(a[lo:hi])
         good = h == e['hc'] and c == e['dc']
         ok &= good

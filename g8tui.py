@@ -19,7 +19,9 @@ We never ship GameSir's firmware: only this script and our edit files.
 
 Build marker: Report Map byte at file 0x2C124 (hat physical max, stock `46 3b 01`). Our builds write
 0x20 | mask for masks below 0x10 (0x21-0x2f), 0x40 | mask for masks with bit 0x10 (0x50-0x5f; 0x30-0x3f is avoided
-because 0x3a = 7.17 (mask 7, older marker) and 0x3b = stock or an unmarked test build).
+because 0x3a = 7.17 (mask 7, older marker) and 0x3b = stock or an unmarked test build); screenshot mods: 0x60 key,
+0x80 Back, 0xA0 Share, 0xC0 gamepad button L4, each | mask & 0x1F. 'M as its own button' is read from the Report Map
+itself (buttons 17-24, not in stock); fixed address from the hat physical max high byte (0x02).
 
 Run:       python3 g8tui.py
 Version:   python3 g8tui.py --version
@@ -71,6 +73,10 @@ IMAGE_SIZE = 393908            # every G8+ BT image built on 2.20 (stock and our
 HAT_ITEM = re.compile(rb"\x35\x00\x46(.)([\x01\x02])\x65\x14", re.S)  # hat: phys min 0, phys max 0x01xx (0x02xx = fixed-address build), unit
 
 PADDLES, RATE58, RATE115, STICKRAW, STICKRAW2, SHOTKEY, SHOTBACK, SHOTSHARE, FIXEDMAC = 1, 2, 4, 8, 16, 32, 64, 128, 256
+MKEY, SHOTPAD = 512, 1024  # M as its own gamepad button (R4; replaces the paddles builder) / screenshot = gamepad button L4 (needs MKEY)
+MARKER_PAD = 0xC0
+MKEY_SIG = bytes.fromhex("050919112918")  # Report Map with MKEY: usage page button, usages 17-24 (stock has none)
+MKEY_SHOTOFF = "edits_mkey_shotoff.txt"  # MKEY without SHOTPAD: the builder's screenshot slot stays empty
 MODS_DIRS = [TOOLS / "mods", CR / "v7.17"]  # (tools/mods also exists in the private repo, for newer mods)  # public layout: mods/ next to the app; private repo: claude-re/v7.17
 MAX_FILE = 4_000_000  # bytes; firmware files are ~0.4 MB, anything much bigger is not one
 EDITS = {  # mask bit -> edit files (offset:hex lines), the same files the tested builds were made from
@@ -83,13 +89,16 @@ EDITS = {  # mask bit -> edit files (offset:hex lines), the same files the teste
     SHOTBACK: ["edits_shotback.txt"],
     SHOTSHARE: ["edits_shotshare.txt"],
     FIXEDMAC: ["edits_fixedmac.txt"],
+    MKEY: ["edits_mkey.txt"],          # replaces PADDLES' file (same builder range), see mod_files()
+    SHOTPAD: ["edits_shotpad.txt"],
 }
 # Masks whose code is byte-identical to a build tested on hardware (only the marker byte differs).
 TESTED = {0: "stock", PADDLES: "7.1", PADDLES | RATE58: "7.13/7.15", PADDLES | RATE58 | RATE115: "7.17",
           PADDLES | RATE58 | RATE115 | STICKRAW: "mods 0xF (2026-11-22)",
           PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2: "mods 0x1F (2026-11-22)",
           PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | SHOTBACK: "7.93 (screenshot = Android Back, 2026-11-22)",
-          PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | SHOTSHARE: "7.94 (screenshot = Share, 2026-11-22)"}
+          PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | SHOTSHARE: "7.94 (screenshot = Share, 2026-11-22)",
+          PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | MKEY | SHOTPAD: "8.05 (M = R4, screenshot = L4, 2026-12-08)"}
 
 # Rates measured on Linux: stock ~27 reports/s, 7.13 ~58/s, 7.17 ~115/s. Battery cost not measured: faster = the BLE
 # radio wakes every 7.5 ms instead of every 18.75 ms, so it should cost battery.
@@ -101,6 +110,9 @@ FEATURES = [
         (0, "Stock back buttons", "copy a face button (programmable)", None),
         (PADDLES, "Independent back buttons", "L4 = BUTTON_C, R4 = BUTTON_Z; set both paddles to unmapped (null) in "
          "the GameSir app, or they still copy a face button", None),
+        (PADDLES | MKEY, "Independent back buttons + M as its own button",
+         "back buttons as above; M = gamepad button 18 (Android/Nightjar: R4). M's shortcuts (turbo, macros, vibration "
+         "level, mapping) are gone", None),
     ]),
     ("Input speed", True, [
         (0, "Input speed: Standard (stock)", "~27 updates per second", 2),
@@ -125,6 +137,8 @@ FEATURES = [
          "Nightjar etc. (Linux desktops treat F13 as 'Tools')", None),
         (SHOTKEY, "Screenshot button: custom key", "any key or combo you type, e.g. ctrl+shift+f12 (Enter to change)",
          None),
+        (SHOTPAD, "Screenshot button: gamepad button L4", "gamepad button 17 (Android/Nightjar: L4), held while you hold "
+         "it; needs 'M as its own button' (picking it turns that on)", None),
     ]),
 ]
 SHOT_FEATURE = len(FEATURES) - 1
@@ -135,6 +149,22 @@ FEATURES.append(("Bluetooth address (experimental, untested)", False, [
 ]))
 SHOT_PRESETS = {3: (0, 0x46, "Print Screen"), 4: (0, 0x68, "F13")}  # level -> (modifiers, HID key, label)
 SHOT_CUSTOM = 5  # level index of "custom key"
+SHOT_PAD = 6  # level index of "gamepad button L4"
+BACK_FEATURE, BACK_MKEY = 0, 2  # feature index of the back buttons, level index of "+ M as its own button"
+
+
+def fix_levels(levels: list[int], changed: int) -> list[int]:
+    """Screenshot = L4 needs M as its own button: picking L4 turns M on; turning M off resets the screenshot to stock."""
+    if levels[SHOT_FEATURE] == SHOT_PAD and levels[BACK_FEATURE] != BACK_MKEY:
+        if changed == SHOT_FEATURE:
+            levels[BACK_FEATURE] = BACK_MKEY
+        else:
+            levels[SHOT_FEATURE] = 0
+    return levels
+
+
+def valid_mask(mask: int) -> bool:
+    return not (mask & MKEY and not mask & PADDLES) and not (mask & SHOTPAD and not mask & MKEY)
 SHOT_TEMPLATE = bytes.fromhex("c2ff00006800")  # 'r2 = 0x00680000' (F13) in edits_kbshot.txt: u32 = mods | key << 16
 SHOT_NOTE = ("Keyboard keys work in Android mode (green light); the phone-screenshot combo is then gone. The "
              "controller doesn't report which key it has, only that it sends one.")
@@ -244,8 +274,11 @@ def mask_from_report_map(report_map: bytes) -> tuple[int | None, str]:
         return PADDLES | RATE58 | RATE115, f"Modified firmware (GameSir {BASE} + mods)"
     mask = fixed | (b & 0x0F if b & 0xF0 == MARKER_BASE else b & 0x1F if b & 0xF0 == MARKER_BASE2 | 0x10
             else SHOTKEY | b & 0x1F if b & 0xE0 == MARKER_SHOT else SHOTBACK | b & 0x1F if b & 0xE0 == MARKER_BACK
-            else SHOTSHARE | b & 0x1F if b & 0xE0 == MARKER_SHARE else 0)
-    if mask and mask == mask_of(levels_of(mask)):
+            else SHOTSHARE | b & 0x1F if b & 0xE0 == MARKER_SHARE else SHOTPAD | b & 0x1F if b & 0xE0 == MARKER_PAD
+            else 0)
+    if mask and MKEY_SIG in report_map:
+        mask |= MKEY
+    if mask and valid_mask(mask) and mask == mask_of(levels_of(mask)):
         return mask, f"Modified firmware (GameSir {BASE} + mods)"
     return None, f"Unknown firmware (marker 0x{b:02x}, newer than this tool?)"
 
@@ -287,7 +320,7 @@ def describe_image(enc: bytes) -> tuple[bool, str, int | None]:
     hat = plain[MARKER_OFFSET - 3:MARKER_OFFSET + 4]
     if not HAT_ITEM.fullmatch(hat):
         return False, f"not a G8+ Bluetooth firmware based on {BASE} (Report Map not where expected)", None
-    mask, desc = mask_from_report_map(hat)
+    mask, desc = mask_from_report_map(plain[MARKER_OFFSET - 3:MARKER_OFFSET + 0x80])  # hat + the buttons 17-24 spot
     return True, desc, mask
 
 
@@ -349,8 +382,16 @@ def edit_file(name: str) -> str:
     raise FileNotFoundError(f"mod file {name} not found (looked in {', '.join(map(str, MODS_DIRS))})")
 
 
+def mod_files(mask: int) -> list[str]:
+    """Edit file names for a mask. MKEY's builder replaces the paddles one; without SHOTPAD its screenshot slot is empty."""
+    if not valid_mask(mask):
+        raise ValueError(f"mods {mask:#x}: 'M as its own button' needs independent back buttons, screenshot L4 needs M")
+    files = [f for bit, fs in EDITS.items() if mask & bit and not (bit == PADDLES and mask & MKEY) for f in fs]
+    return files + ([MKEY_SHOTOFF] if mask & MKEY and not mask & SHOTPAD else [])
+
+
 def mod_edits(mask: int) -> list[tuple[int, bytes]]:
-    files = [edit_file(f) for bit, fs in EDITS.items() if mask & bit for f in fs]
+    files = [edit_file(f) for f in mod_files(mask)]
     return g8fw.read_edits(files) if files else []
 
 
@@ -367,12 +408,14 @@ def latest_release() -> str:
     req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/latest",
                                  headers={"User-Agent": "g8tui", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=10) as resp:
-        tag = json.load(resp)["tag_name"]
+        tag = json.loads(resp.read(65536))["tag_name"]
     version_key(tag)  # raises on a tag we can't compare
     return tag.lstrip("v")
 
 
 def marker_of(mask: int) -> int:
+    if mask & SHOTPAD:
+        return MARKER_PAD | mask & 0x1F
     if mask & SHOTKEY:
         return MARKER_SHOT | mask & 0x1F
     if mask & SHOTBACK:
@@ -413,6 +456,13 @@ def build_bytes(stock_enc: bytes, mask: int, marker: int | None, step=lambda nam
     return bytes(g8fw.seal(plain, patched, edits))
 
 
+def selftest_masks() -> list[int]:
+    """Every valid combination of the first four mods (screenshot: one level per mask bit) + a few fixed-address ones."""
+    masks = {mask_of([a, b, c, d]) for a in range(3) for b in range(3) for c in range(3) for d in (0, 1, 2, 3, SHOT_PAD)}
+    return sorted(m for m in masks - {0} if valid_mask(m)) + [FIXEDMAC, FIXEDMAC | PADDLES | RATE58 | RATE115 | SHOTSHARE,
+                                                              FIXEDMAC | PADDLES | MKEY | SHOTPAD]
+
+
 def selftest() -> int:
     local = find_local_firmware()
     if not local and not REPO_STOCK_ZIP.is_file():
@@ -428,8 +478,12 @@ def selftest() -> int:
         same = build_bytes(stock, mask, marker) == (CR / ref).read_bytes()
         print(f"mods {mask:x} -> {ref}: {'identical' if same else 'DIFFERENT'}")
         ok &= same
-    for mask in sorted({mask_of([a, b, c, d]) for a in range(2) for b in range(3) for c in range(3)
-                        for d in (0, 1, 2, 3)} - {0}) + [FIXEDMAC, FIXEDMAC | PADDLES | RATE58 | RATE115 | SHOTSHARE]:
+    ref = CR / "v8.05/ota.bin"  # 8.05 was built without a marker
+    if ref.is_file():
+        same = build_bytes(stock, PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | MKEY | SHOTPAD, None) == ref.read_bytes()
+        print(f"M + screenshot L4 -> v8.05/ota.bin: {'identical' if same else 'DIFFERENT'}")
+        ok &= same
+    for mask in selftest_masks():
         valid, _desc, back = describe_image(build_bytes(stock, mask, marker_of(mask)))
         print(f"mods {mask:x}: valid {valid}, marker reads back as {back}")
         ok &= valid and back == mask
@@ -1448,8 +1502,12 @@ class App:
         if not c.firmware:
             steps.set(i + 1, "fail", "the controller didn't answer; turn it on in Android mode and choose Scan")
             return False
+        label = self.shot_label()  # before the read-back resets the choice: the mask can't tell which key
         if c.mask is not None:
-            self.choice = levels_of(c.mask)
+            prev, self.choice = self.choice, levels_of(c.mask)
+            shot_levels = FEATURES[SHOT_FEATURE][2]
+            if shot_levels[prev[SHOT_FEATURE]][0] == shot_levels[self.choice[SHOT_FEATURE]][0]:
+                self.choice[SHOT_FEATURE] = prev[SHOT_FEATURE]  # same bits: keep the key the user picked
         if expect == -1:  # file without our marker: just report
             steps.set(i + 1, "done", f"controller reports: {c.firmware}")
             return True
@@ -1458,7 +1516,7 @@ class App:
             steps.set(i + 1, "fail", f"controller reports: {c.firmware}"
                       + (f" with mods 0x{c.mask:x}" if c.mask is not None else ""))
             return False
-        steps.set(i + 1, "done", "controller reports: " + ("; ".join(mods_text(expect, shot_label=self.shot_label())) if expect is not None
+        steps.set(i + 1, "done", "controller reports: " + ("; ".join(mods_text(expect, shot_label=label)) if expect is not None
                                                              else f"stock {BASE}"))
         return True
 
@@ -1669,6 +1727,8 @@ class App:
                 self.choice[idx] = (self.choice[idx] + (1 if step > 0 else -1)) % n
                 if shot_row and self.choice[idx] == SHOT_CUSTOM and self.shot_custom is None and not self.ask_combo():
                     self.choice[idx] = was
+                if self.m is BT:
+                    fix_levels(self.choice, idx)
 
     def check_updates(self) -> None:
         try:
@@ -1752,7 +1812,7 @@ def main() -> int:
     try:
         curses.wrapper(lambda scr: App(scr).loop())
     finally:
-        for link in LINKS:
+        for link in list(LINKS):  # close() may remove it from LINKS
             link.close()
     return 0
 

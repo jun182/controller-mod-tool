@@ -1,0 +1,4 @@
+# With M on and screenshot not on L4: the builder's screenshot slot does nothing (3 nops). The screenshot keeps its
+# own consumer/keyboard path (stock, Back, Share, key); only its stock gamepad bit (button 16, unused on Android) is gone.
+# NOT tested on hardware.
+179a4:000000000000

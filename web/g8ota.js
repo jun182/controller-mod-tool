@@ -89,7 +89,7 @@ export async function unzipOtaBin(zip) {
     const local = v.getUint32(p + 42, true);
     const name = new TextDecoder().decode(zip.subarray(p + 46, p + 46 + nlen));
     p += 46 + nlen + xlen + clen;
-    if (name !== 'ota.bin') continue;
+    if (name.split('/').pop() !== 'ota.bin') continue;  // like g8tui.py: Path(name).name
     if (flags & 1) throw new Error('ota.bin is encrypted in the zip');
     if (usize > MAX_SIZE) throw new Error('ota.bin exceeds 0xFFFFFF bytes');
     if (local + 30 > zip.length || v.getUint32(local, true) !== 0x04034b50) throw new Error('broken zip local header');
@@ -125,7 +125,7 @@ export function checkImage(name, data) {
   if (/\bmfi\b/i.test(name)) problems.push('file name says MFi: this page is only for the G8+ Bluetooth');
   if (data.length < 16 || hex(data.subarray(4, 16)) !== BT_SIGNATURE)
     problems.push('bytes 4-15 do not match the G8+ Bluetooth firmware header (wrong controller or not a firmware image)');
-  if (data.length !== BT_SIZE) notes.push(`size ${data.length} B differs from every G8+ BT build so far (${BT_SIZE} B)`);
+  if (data.length !== BT_SIZE) problems.push(`size ${data.length} B is not a G8+ Bluetooth image (${BT_SIZE} B)`);
   return { problems, notes };
 }
 
@@ -161,6 +161,7 @@ export async function flash(transport, data, hooks = {}) {
   }
   const command = (cmd, payload) => transport.writeControl(frame(cmd, payload));
 
+  check();  // last safe point: nothing has been sent to the controller yet
   await command(0x50, startPayload(data));
   await response(0x50);
   await command(0x51);
@@ -185,14 +186,21 @@ export async function flash(transport, data, hooks = {}) {
     }
     const ack = await response(0x52);
     acked = ack.nextOffset;
+    if (acked > data.length || (acked % blockSize && acked !== data.length))
+      throw new Error(`controller acked offset ${acked}, not a block boundary or the end (${data.length} B)`);
     index = blockIndex(ack.nextOffset, blockSize);
     if (index % 100 === 0 && index !== lastIndex) log(`acked ${acked} B (block ${index}/${blocks}), ${((now() - t0) / 1000).toFixed(1)} s`);
     if (hooks.progress) hooks.progress(Math.min(ack.nextOffset, data.length), data.length);
   }
   } catch (e) {
-    e.message += ` [at block ${index}/${blocks}, last ack ${acked} B, ${writes} data writes, ${((now() - t0) / 1000).toFixed(1)} s into data]`;
-    throw e;
+    // DOMException.message (Web Bluetooth errors) is read-only: wrap instead of editing it.
+    const msg = (e && e.message) || String(e);
+    throw new Error(`${msg} [at block ${index}/${blocks}, last ack ${acked} B, ${writes} data writes, ${((now() - t0) / 1000).toFixed(1)} s into data]`, { cause: e });
   }
+  if (acked !== data.length) throw new Error(`transfer ended at ${acked} B of ${data.length} B; not committing`);
+  // A cancel that arrives now is ignored on purpose: the whole image is sent, so committing (0x53, which the
+  // controller CRC-checks) is safer than leaving it half in update mode.
+  if (hooks.shouldAbort && hooks.shouldAbort()) log('Cancel came after the last block: finishing the update instead.');
   await sleep(100);
   await command(0x53);
   await response(0x53);
