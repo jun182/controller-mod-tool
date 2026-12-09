@@ -63,7 +63,7 @@ STOCK_URL = FW_SERVER + STOCK_NAME
 REPO_STOCK_ZIP = CR / "v7.17/g8-bluetooth-firmware-2.22.zip"  # our saved copy (= official 2.20); self-test only
 # App version, Semantic Versioning (semver.org). 0.y.z = beta: anything may still change. Bump MINOR for new mods or
 # features, PATCH for fixes; 1.0.0 = first release we call stable. Git tag each release as v<version>.
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 AUTHOR = "jun182"
 REPO = "jun182/controller-mod-tool"  # GitHub; releases are tagged v<VERSION>
 
@@ -98,7 +98,7 @@ TESTED = {0: "stock", PADDLES: "7.1", PADDLES | RATE58: "7.13/7.15", PADDLES | R
           PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2: "mods 0x1F (2026-11-22)",
           PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | SHOTBACK: "7.93 (screenshot = Android Back, 2026-11-22)",
           PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | SHOTSHARE: "7.94 (screenshot = Share, 2026-11-22)",
-          PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | MKEY | SHOTPAD: "8.05 (M = R4, screenshot = L4, 2026-12-08)"}
+          PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | MKEY | SHOTPAD: "8.06 (M = R4, screenshot = L4, no consumer report, 2026-12-09)"}
 
 # Rates measured on Linux: stock ~27 reports/s, 7.13 ~58/s, 7.17 ~115/s. Battery cost not measured: faster = the BLE
 # radio wakes every 7.5 ms instead of every 18.75 ms, so it should cost battery.

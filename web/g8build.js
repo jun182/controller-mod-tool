@@ -37,7 +37,7 @@ export const TESTED = {
   [PADDLES | RATE58 | RATE115 | STICKRAW]: 'mods 0xF (2026-11-22)', [PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2]: 'mods 0x1F (2026-11-22)',
   [PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | SHOTBACK]: '7.93 (screenshot = Android Back, 2026-11-22)',
   [PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | SHOTSHARE]: '7.94 (screenshot = Share, 2026-11-22)',
-  [PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | MKEY | SHOTPAD]: '8.05 (M = R4, screenshot = L4, 2026-12-08)',
+  [PADDLES | RATE58 | RATE115 | STICKRAW | STICKRAW2 | MKEY | SHOTPAD]: '8.06 (M = R4, screenshot = L4, no consumer report, 2026-12-09)',
 };
 // (title, [ [mask bits, label, note] ]); level 0 = stock. Texts follow g8tui.FEATURES.
 export const FEATURES = [

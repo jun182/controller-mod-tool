@@ -1,5 +1,10 @@
-# Screenshot button -> gamepad button 17 (Android L4); needs edits_mkey.txt (descriptor + builder). = claude-re/v8.05.
+# Screenshot button -> gamepad button 17 (Android L4); needs edits_mkey.txt (descriptor + builder). = claude-re/v8.05 + skip.
 # Builder slot: r3 = r0 >> 5; r6 <= insert(r3, p:0, l:1) (screenshot = r0 bit 5 -> pad byte bit 0)
 179a4:83a5a6e10430
-# no consumer key: report byte 0 = 0 (was 0x41 VolDown+Power stock); 178c0 stays stock 'r0 = 0'
+# no consumer key: report byte 0 = 0 (was 0x41 VolDown+Power stock); 178c0 stays stock 'r0 = 0'. Now unreachable (skip below).
 178bc:4020
+# Skip the whole screenshot block (2026-12-09): 0x1E178A8 'r1 = 516' -> 'goto 80; nop' = straight to the gamepad builder
+# 0x1E178FA. Before, press and release each sent an empty consumer report instead of that tick's gamepad report (L4 one tick
+# late, sticks held one tick). Builder overwrites r1-r7 before reading them; r0 (buttons) passes through. All 4 jumps into the
+# block land on 0x1E178A8; the 2 into the send tail (0x1E178EE/F2, other paths) are untouched. State byte 516 then stays 0.
+178a8:14880000
