@@ -1,6 +1,10 @@
 # controller-mod-tool (beta)
 
-_Hey so lets be completly honest here, everything below is "written" by Claude. I have chatted back and forth with this guy for a while now because I wanted these buttons to actually be useful whenver I stream games using Moonlight/Nightjar/Steam Link, so I can tell you at least that "it works on my machine". I tested on two different G8+ Bluetooth, and on one G8+ MFi. I also got the Android mode (Green mode) latency down by quite a lot by raising the report rate and removing the stick filters, and got the Screenshot+M-key to be detected as additional independent buttons. Making the M-key independent does sacrifice the macro bindings however, so I basically disabled those features. All of these things are however completely optional, and you can in the browser tool and TUI Python script for linux select which fixes you want to apply, and you can also see there if a certain combination is not tested -- this because every combination and setting is it's own firmware file, so the tool also checks the... checksum for it._
+_Hey so lets be completly honest here, everything below is "written" by Claude. I have chatted back and forth with this guy for a while now because I wanted these buttons to actually be useful whenver I stream games using Moonlight/Nightjar/Steam Link, so I can tell you at least that "it works on my machine". I tested on two different G8+ Bluetooth, and on one G8+ MFi. 
+
+I also got the Android mode (Green mode) latency down by quite a lot by raising the report rate and removing the stick filters, and got the Screenshot+M-key to be detected as additional independent buttons. However I have not done any 1000fps camera validation methods with this, so it's purely based on "does this feel as unplayable as stock android mode?", to which the answer I came up with is "no". YMMV.
+
+Making the M-key independent does sacrifice the macro bindings however, so I basically disabled those features. All of these things are however completely optional, and you can in the browser tool and TUI Python script for linux select which fixes you want to apply, and you can also see there if a certain combination is not tested -- this because every combination and setting is it's own firmware file, so the tool also validates the checksum for the correct firmware composition._
 
 _I ain't doing this for the clout so I'm happy to admit that I could not have done this without AI assisted code. For the development here Claude Opus 5.5 was mainly used, using Codex and Gemini Neon as adversary advisors for testinng and verification._
 
@@ -20,7 +24,7 @@ type in the top row of the app.
   [More below](#browser-version-g8-bluetooth-and-g8-mfi).
 - **Terminal app** (Linux only: Python's `curses` and BlueZ's `bluetoothctl`; arrow keys, Enter, Esc): builds for both
   controllers, flashes the G8+ Bluetooth over Bluetooth and reads back which mods the controller has.
-- **G8+ MFi:** both build the file; you install it with the GameSir phone app ("local file").
+- **G8+ MFi:** both build the file; you install it with the GameSir phone app ("local file"). // look this means we couldn't figure out how to flash it over USB and it was not worth the hassle building an entire tech stack for it when a user can just copy it to their phone
 
 Other GameSir models (for example the X4) and other brands are **not supported**: the edit files only match the
 firmware images listed above, and the app refuses any other file.
@@ -42,7 +46,7 @@ firmware images listed above, and the app refuses any other file.
 ## What it does
 
 - Finds your controller over Bluetooth and shows which of the mods below it has.
-- Lets you pick mods, builds that firmware from GameSir's **official firmware 2.20**, flashes it over Bluetooth and
+- Lets you pick mods, builds that firmware from GameSir's **official firmware 2.20** (or 9800 for the MFi version, Claude how did you forget this), flashes it over Bluetooth and
   checks afterwards that the controller reports the new mods.
 - Can also save a modded firmware file without flashing (to flash later, e.g. with GameSir's phone app),
   flash a firmware file as it is, or put the controller back on stock firmware.
