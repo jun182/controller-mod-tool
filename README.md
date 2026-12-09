@@ -49,7 +49,7 @@ firmware images listed above, and the app refuses any other file.
 ## What it does
 
 - Finds your controller over Bluetooth and shows which of the mods below it has.
-- Lets you pick mods, builds that firmware from GameSir's **official firmware 2.20** (or 9800 for the MFi version, Claude how did you forget this), flashes it over Bluetooth and
+- Lets you pick mods, builds that firmware from GameSir's **official firmware 2.20** (or 8900 for the MFi version, Claude how did you forget this), flashes it over Bluetooth and
   checks afterwards that the controller reports the new mods.
 - Can also save a modded firmware file without flashing (to flash later, e.g. with GameSir's phone app),
   flash a firmware file as it is, or put the controller back on stock firmware.
