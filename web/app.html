@@ -55,15 +55,18 @@ code{word-break:break-all;font-size:.9em}
 .tabs{display:flex;gap:.3em;flex-wrap:wrap;margin:.2em 0 .5em}
 .tabs button{margin:0;border-radius:999px;padding:.4em 1.1em}
 .tabs button[aria-selected=true]{background:var(--accent);color:var(--accentfg);border-color:var(--accent);font-weight:700}
+.pill{font-weight:400;font-size:.75em;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:.05em .55em;margin-left:.4em;white-space:nowrap;vertical-align:.1em}
+.grid.one{grid-template-columns:1fr}
+.mod p:last-child{margin-bottom:0}
+.foot{display:flex;align-items:center;gap:.6em;margin:.6em 0 0}
 </style></head><body>
-<h1>G8+ Mod Tool <small id="subtitle">G8+ Bluetooth · beta</small></h1>
+<h1>G8+ Mod Tool <small id="subtitle">beta</small></h1>
 <div class="tabs" role="tablist" aria-label="Controller">
 <button type="button" role="tab" id="tab-bt" data-model="bt">G8+ Bluetooth</button>
 <button type="button" role="tab" id="tab-mfi" data-model="mfi">G8+ MFi (wired)</button>
 </div>
-<div id="support"></div>
-<p class="banner">Unofficial, not affiliated with GameSir. Modifies the controller's firmware. Use at your own risk; test on a controller you can afford to lose.
-<span id="rescue"></span></p>
+<p class="banner">Unofficial, not affiliated with GameSir. Modifies the controller's firmware. Use at your own risk; test on a controller you
+can afford to lose; recovery is not guaranteed. <span id="rescue"></span></p>
 
 <section><h2>1. Official firmware file</h2>
 <p>This page needs the official <b id="basever"></b> firmware (<code id="basename"></code> or its <code>ota.bin</code>).
@@ -82,22 +85,26 @@ Nothing is uploaded; everything runs in this page.</p>
 <div id="buildinfo"></div></section>
 
 <section><h2>3. Install</h2>
-<div class="grid">
-<div><p><button id="save" disabled>Save zip</button><br><span class="note" id="savenote">For the official phone app, "local file".</span></p></div>
-<div data-only="bt"><p>Or flash over Bluetooth: controller in <b>green (Android) mode</b> and in <b>pairing mode</b> (light flashing
-rapidly), not connected to a phone or PC (turn their Bluetooth off). About 3 minutes; keep this tab open and the controller close.</p></div>
-<div data-only="mfi"><p>The MFi is updated with the <b>official phone app</b>: send the zip to your phone, connect the controller with its
-cable, then firmware update, "local file". It takes under a second; that is normal. This page doesn't flash the MFi itself
-(same as the Linux app).</p></div>
-</div>
-<div data-only="bt">
-<p class="row"><label><input type="checkbox" id="accept"> I understand this can leave the controller needing recovery.</label>
-<label><input type="checkbox" id="dry"> Dry run (no Bluetooth)</label>
-<label>Pause <input type="number" id="delay" min="0" max="50" step="1" value="5" style="width:4em"> ms between writes</label></p>
+<p id="needfile" class="note">Pick the official firmware file in step 1 first.</p>
+<div class="grid" id="install">
+<div class="mod"><div class="head"><span>Install with the phone app</span></div>
+<p id="appsteps"></p>
+<p><button id="save" disabled>Save zip</button></p></div>
+<div class="mod" data-only="bt"><div class="head"><span>Flash over Bluetooth</span></div>
+<div id="support"></div>
+<div id="btflash">
+<p>Controller in <b>green (Android) mode</b> and in <b>pairing mode</b> (light flashing rapidly), not connected to a phone or PC
+(turn their Bluetooth off). About 3 minutes; keep this tab open and the controller close.</p>
+<p><label><input type="checkbox" id="accept"> I understand this can leave the controller needing recovery.</label></p>
 <p><button id="flash" class="primary" disabled>Flash</button><button id="cancel" disabled>Cancel</button></p>
 <p><progress id="bar" max="1" value="0"></progress><br><span id="status">Idle.</span></p>
+<details><summary class="note" style="display:list-item">Advanced</summary><p class="row">
+<label><input type="checkbox" id="dry"> Dry run (no Bluetooth)</label>
+<label>Pause <input type="number" id="delay" min="0" max="50" step="1" value="5" style="width:4em"> ms between writes</label></p></details>
+</div></div>
 </div>
-<p><button id="copy">Copy log</button></p>
+<p class="note" data-only="mfi">The wired MFi installs with the official phone app only; this page can't flash it.</p>
+<p class="foot" id="logrow" hidden><button type="button" id="copy">Copy log</button><span class="note" style="margin:0">for bug reports</span></p>
 <pre id="log"></pre></section>
 
 <script type="module">
@@ -111,23 +118,27 @@ const { SHOT_FEATURE, SHOT_CUSTOM, SHOT_PRESETS, SHOTKEY, FASTER_NOTE, SHOT_NOTE
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const lines = [];
-const log = s => { lines.push(new Date().toISOString().slice(11, 19) + ' ' + s); $('log').textContent = lines.join('\n'); $('log').scrollTop = 1e9; };
+const log = s => { lines.push(new Date().toISOString().slice(11, 19) + ' ' + s); $('log').textContent = lines.join('\n'); $('log').scrollTop = 1e9; $('logrow').hidden = false; };
 // Official update server, base64 like in g8tui.py (not plain text in the source; nothing secret about it).
 const FW_SERVER = atob('aHR0cHM6Ly9vdGEueGlhb2ppLmNvbS9kb3dubG9hZC8=');
 
 // ---------- the two controllers (same models as the Linux app: g8tui.py BT, model_mfi.py MFi) ----------
 const MODELS = {
-  bt: { name: 'G8+ Bluetooth', sub: 'G8+ Bluetooth · beta', lib: bt, texts: MOD_TEXTS, stockName: 'g8-bluetooth-firmware-2.20.zip',
-    sliders: [1, 2],  // Input speed, Stick smoothing: 3-step Slow..Fast like the TUI meter
+  bt: { name: 'G8+ Bluetooth', lib: bt, texts: MOD_TEXTS, stockName: 'g8-bluetooth-firmware-2.20.zip',
+    sliders: [1, 2],  // Input speed, Stick smoothing: 3-step, faster to the right like the TUI meter
+    order: [0, 3, 2, 1, 4], only: [1, 4], onlyTag: 'Bluetooth only',  // shared cards first, same slots on both tabs
     // Stock = default. Every other preset: independent back buttons + screenshot = Android Back.
     presets: [['Stock', [0, 0, 0, 0, 0]], ['Faster', [1, 1, 1, 1, 0]],  // untested mix (page shows the banner)
       ['Fastest', [1, 2, 2, 1, 0]]],  // = 7.93 (mods 0x1F + screenshot = Android Back, tested)
-    rescue: 'If an update stops halfway: G-Touch (hold screenshot + Start ~1 s), then update with the official phone app.' },
-  mfi: { name: 'G8+ MFi (wired)', sub: 'G8+ MFi (wired, USB) · beta', lib: mfi, texts: MFI_TEXTS, stockName: mfi.STOCK_NAME,
+    rescue: 'If an update stops halfway: G-Touch (hold screenshot + Start ~1 s), then update with the official phone app.',
+    appSteps: 'Save the zip and send it to your phone, then in the official GameSir app: firmware update, "local file". Or flash it from this page.' },
+  mfi: { name: 'G8+ MFi (wired)', lib: mfi, texts: MFI_TEXTS, stockName: mfi.STOCK_NAME,
     sliders: [2],  // Stick smoothing
+    order: [0, 3, 2, 1], only: [1], onlyTag: 'MFi only',
     presets: [['Stock', [0, 0, 0, 0]], ['Faster', [1, 1, 1, 1]],  // = 9915 (Light smoothing, screenshot = Android Back, tested)
       ['Fastest', [1, 1, 2, 1]]],  // smoothing Off + Android Back: untested mix (page shows the banner)
-    rescue: 'If the controller misbehaves after an update: put the official firmware back with the official phone app (Stock preset, or the official file). There is no guarantee that recovery works in every case.' },
+    rescue: 'If the controller misbehaves after an update: install the official firmware again with the official phone app (Stock preset, or the official file).',
+    appSteps: 'Save the zip and send it to your phone. Connect the controller with its cable, then in the official GameSir app: firmware update, "local file". It takes under a second; that is normal.' },
 };
 for (const m of Object.values(MODELS)) Object.assign(m, { stock: null, kept: false, levels: m.lib.FEATURES.map(() => 0) });
 let key = location.hash === '#mfi' ? 'mfi' : 'bt', M = MODELS[key];
@@ -163,13 +174,15 @@ function setModel(k, first = false) {
   if (location.hash !== '#' + k) history.replaceState(null, '', k === 'bt' ? location.pathname + location.search : '#mfi');
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.model === k));
   for (const el of document.querySelectorAll('[data-only]')) el.hidden = el.dataset.only !== k;
-  $('subtitle').textContent = M.sub; $('rescue').textContent = M.rescue;
+  $('rescue').textContent = M.rescue; $('appsteps').textContent = M.appSteps + (k === 'bt' && hasBT ? ' Or flash it from this page.' : '');
+  $('install').classList.toggle('one', k !== 'bt');
+  $('save').classList.toggle('primary', k !== 'bt' || !hasBT);
+  $('btflash').hidden = !hasBT;
   $('basever').textContent = M.lib.BASE; $('basename').textContent = M.stockName;
   $('dl').href = FW_SERVER + M.stockName;
   $('support').innerHTML = k === 'bt' && !hasBT ? '<p class="bad"><b>This browser can\'t talk to Bluetooth devices</b> (no Web Bluetooth: Firefox, ' +
-    'Safari and all iPhone/iPad browsers). Use <b>Chrome or Edge</b> on Windows, macOS or Android to flash. You can still build and save the zip here.</p>' : '';
+    'Safari and all iPhone/iPad browsers). Use <b>Chrome or Edge</b> on Windows, macOS or Android to flash, or install the saved zip with the phone app.</p>' : '';
   $('stock').value = '';
-  $('savenote').textContent = k === 'bt' ? 'For the official phone app, "local file".' : 'Then flash it with the official phone app, "local file".';
   drawStock(); drawMods(); rebuild();
 }
 for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => setModel(b.dataset.model);
@@ -180,16 +193,18 @@ function drawMods() {
   const F = M.lib.FEATURES, isBT = key === 'bt';
   $('presets').innerHTML = M.presets.map(([n], i) => `<button type="button" data-p="${i}">${esc(n)}</button>`).join('');
   for (const b of $('presets').children) b.onclick = () => { M.levels = M.presets[b.dataset.p][1].slice(); syncMods(); rebuild(); };
-  $('mods').innerHTML = F.map(([title, opts], f) => {
+  $('mods').innerHTML = M.order.map(f => { const [title, opts] = F[f];
     const ctl = opts.length === 2 ? `<label class="switch"><input type="checkbox" id="f${f}" aria-label="${esc(title)}"><span></span></label>` : '';
     let body = '';
-    if (M.sliders.includes(f)) body = `<div class="slider"><button type="button" class="step" data-f="${f}" data-d="-1" aria-label="${esc(title)}: one step slower">◀</button>Slow ` +
+    const ends = title === 'Stick smoothing' ? ['Smooth', 'Raw'] : ['Slow', 'Fast'];
+    const tag = M.only.includes(f) ? `<span class="pill">${esc(M.onlyTag)}</span>` : '';
+    if (M.sliders.includes(f)) body = `<div class="slider"><button type="button" class="step" data-f="${f}" data-d="-1" aria-label="${esc(title)}: one step slower">◀</button>${ends[0]} ` +
       `<span class="track"><input type="range" id="f${f}" min="0" max="${opts.length - 1}" step="1" aria-label="${esc(title)}">` +
       `<span class="ticks" aria-hidden="true">${'<i></i>'.repeat(opts.length)}</span></span>` +
-      ` Fast<button type="button" class="step" data-f="${f}" data-d="1" aria-label="${esc(title)}: one step faster">▶</button></div>`;
+      ` ${ends[1]}<button type="button" class="step" data-f="${f}" data-d="1" aria-label="${esc(title)}: one step faster">▶</button></div>`;
     else if (opts.length > 2) body = `<select id="f${f}" aria-label="${esc(title)}">` + opts.map(([, label], i) => `<option value="${i}">${esc(label)}</option>`).join('') + '</select>';
     if (isBT && f === SHOT_FEATURE) body += `<span id="customrow" class="note" hidden>Key: <input id="custom" type="text" value="${esc(customKey)}" size="16"> <span id="customok"></span></span>`;
-    return `<div class="mod" id="m${f}"><div class="head"><span>${esc(title)}: <span class="val" id="v${f}"></span></span>${ctl}</div>${body}` +
+    return `<div class="mod" id="m${f}"><div class="head"><span>${esc(title)}: <span class="val" id="v${f}"></span>${tag}</span>${ctl}</div>${body}` +
       `<span class="note" id="n${f}"></span>` + (isBT && f === SHOT_FEATURE ? `<span class="note" id="shotnote" hidden>${esc(SHOT_NOTE)}</span>` : '') +
       (isBT && title === 'Input speed' ? `<span class="note" id="fasternote" hidden>${esc(FASTER_NOTE)}</span>` : '') + '</div>';
   }).join('');
@@ -319,6 +334,7 @@ function refresh() {
   $('save').disabled = busy || !built;
   $('flash').disabled = busy || !built || built.key !== 'bt' || (!$('dry').checked && (!$('accept').checked || !hasBT));
   $('cancel').disabled = !busy;
+  $('needfile').hidden = !!M.stock;
   for (const el of document.querySelectorAll('#mods input, #mods select, #mods button, #presets button, #stock, .tabs button, #keep, #forget')) el.disabled = busy;
   if (!busy && $('f0')) syncMods();  // ◀ ▶ stay off at the ends
 }
@@ -386,6 +402,6 @@ $('cancel').onclick = () => {  // no confirm(): a modal dialog would stall the t
   cancelArmed = Date.now(); $('cancel').textContent = 'Click again within 5 s to stop (leaves a partial update)';
   setTimeout(() => { if (!abort) $('cancel').textContent = 'Cancel'; }, 5000);
 };
-$('copy').onclick = () => navigator.clipboard.writeText(lines.join('\n')).then(() => { $('copy').textContent = 'Copied'; }, e => log('Copy failed: ' + e.message));
+$('copy').onclick = () => navigator.clipboard.writeText(lines.join('\n')).then(() => { $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy log'; }, 2000); }, e => log('Copy failed: ' + e.message));
 setModel(key, true); loadKept();
 </script></body></html>
