@@ -148,6 +148,9 @@ let key = location.hash === '#mfi' ? 'mfi' : 'bt', M = MODELS[key];
 
 // BACKLOG 22: say up front when the browser can never flash.
 const hasBT = !!navigator.bluetooth;
+// Linux (not Android/ChromeOS): Web Bluetooth exists but OTA flashing failed in our tests (BlueZ). Warn, don't block.
+const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.userAgent;
+const isLinux = /Linux/.test(plat) && !/Android|CrOS|Chrome OS/.test(plat + navigator.userAgent);
 let customKey = 'f13', built = null, busy = false, abort = false, sent = false, gen = 0;
 
 // ---------- base file kept in this browser (like the Linux app's firmware/ folder) ----------
@@ -184,7 +187,11 @@ function setModel(k, first = false) {
   $('basever').textContent = M.lib.BASE; $('basename').textContent = M.stockName;
   $('dl').href = FW_SERVER + M.stockName;
   $('support').innerHTML = k === 'bt' && !hasBT ? '<p class="bad"><b>This browser can\'t talk to Bluetooth devices</b> (no Web Bluetooth: Firefox, ' +
-    'Safari and all iPhone/iPad browsers). Use <b>Chrome or Edge</b> on Windows, macOS or Android to flash, or install the saved zip with the phone app.</p>' : '';
+    'Safari and all iPhone/iPad browsers). Use <b>Chrome or Edge</b> on Windows, macOS or Android to flash, or install the saved zip with the phone app.</p>' :
+    k === 'bt' && isLinux ? '<p class="banner"><b>Flashing from the browser probably won\'t work on Linux</b> (it failed in our tests). ' +
+    'Use the <a href="https://github.com/jun182/controller-mod-tool#download-and-run" target="_blank" rel="noopener noreferrer">terminal app</a> ' +
+    'instead, or install the saved zip with the phone app. You can still try below.</p>' :
+    k === 'bt' ? '<p class="note">Works on Windows with Edge or Chrome. Other systems not tested yet.</p>' : '';
   $('stock').value = '';
   drawStock(); drawMods(); rebuild();
 }
