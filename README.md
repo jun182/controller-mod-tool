@@ -1,5 +1,11 @@
 # controller-mod-tool (beta)
 
+Hey so lets be completly honest here, everything below is "written" by Claude. I have chatted back and forth with this guy for a while now because I wanted these buttons to actually be useful whenver I stream games using Moonlight/Nightjar/Steam Link, so I can tell you at least that "it works on my machine". I tested on two different G8+ Bluetooth, and on one G8+ MFi. I also got the Android mode (Green mode) latency down by quite a lot by removing the stick filters, and got the Screenshot+M-key to be detected as additional independent buttons. Making the M-key independent does sacrifice the macro bindings however, so I basically disabled those features. All of these things are however completely optional, and you can in the browser tool and TUI Python script for linux select which fixes you want to apply, and you can also see there if a certain combination is not tested -- this because every combination and setting is it's own firmware file, so the tool also checks the... checksum for it.
+
+I ain't doing this for the clout so I'm happy to admit that I could not have done this without AI assisted code. For the development here Claude Opus 4.8 was mainly used, using Codex and Gemini Neon as adversary advisors for testinng and verification.
+
+All right, so this opening paragraph is hand written by me, and I'll let Claude take over for the rest below.
+
 Unofficial tool to add mods to game controller firmware. Supported controllers: **GameSir G8+ (Bluetooth
 version)**, firmware 2.20, and **GameSir G8+ MFi (wired)**, firmware 8900 (build-only, see below). Pick the controller
 type in the top row of the app.
