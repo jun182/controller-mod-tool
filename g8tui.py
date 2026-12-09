@@ -111,7 +111,7 @@ FEATURES = [
         (PADDLES, "Independent back buttons", "L4 = BUTTON_C, R4 = BUTTON_Z; set both paddles to unmapped (null) in "
          "the GameSir app, or they still copy a face button", None),
         (PADDLES | MKEY, "Independent back buttons + M as its own button",
-         "back buttons as above; M = gamepad button 18 (Android/Nightjar: R4). M's shortcuts (turbo, macros, vibration "
+         "back buttons as above; M = gamepad button 18 (Android devices: R4). M's shortcuts (turbo, macros, vibration "
          "level, mapping) are gone", None),
     ]),
     ("Input speed", True, [
@@ -129,15 +129,15 @@ FEATURES = [
         (0, "Screenshot button: phone screenshot (stock)",
          "sends Volume Down + Power: Android takes a screenshot (a PC may open its power/logout menu instead)", None),
         (SHOTBACK, "Screenshot button: Android Back", "the system Back key (like the phone's back gesture); apps such "
-         "as Nightjar/Moonlight can bind it to their menu or exit", None),
-        (SHOTSHARE, "Screenshot button: Share", "the media Record key (Android MEDIA_RECORD): Nightjar shows it as "
-         "'Share' and sends it to the PC as the controller's Share button", None),
+         "as Moonlight/Nightjar/Steam Link can bind it to their menu or exit", None),
+        (SHOTSHARE, "Screenshot button: Share", "the media Record key (Android MEDIA_RECORD): streaming apps such as Nightjar show it as "
+         "'Share' and send it to the PC as the controller's Share button", None),
         (SHOTKEY, "Screenshot button: Print Screen key", "a keyboard key: PCs take a screenshot; bind it in your apps", None),
         (SHOTKEY, "Screenshot button: F13 key", "a keyboard key no PC or phone uses by default: bind it in Steam, "
-         "Nightjar etc. (Linux desktops treat F13 as 'Tools')", None),
+         "Moonlight etc. (Linux desktops treat F13 as 'Tools')", None),
         (SHOTKEY, "Screenshot button: custom key", "any key or combo you type, e.g. ctrl+shift+f12 (Enter to change)",
          None),
-        (SHOTPAD, "Screenshot button: gamepad button L4", "gamepad button 17 (Android/Nightjar: L4), held while you hold "
+        (SHOTPAD, "Screenshot button: gamepad button L4", "gamepad button 17 (Android devices: L4), held while you hold "
          "it; needs 'M as its own button' (picking it turns that on)", None),
     ]),
 ]
@@ -1727,8 +1727,7 @@ class App:
                 self.choice[idx] = (self.choice[idx] + (1 if step > 0 else -1)) % n
                 if shot_row and self.choice[idx] == SHOT_CUSTOM and self.shot_custom is None and not self.ask_combo():
                     self.choice[idx] = was
-                if self.m is BT:
-                    fix_levels(self.choice, idx)
+                (fix_levels if self.m is BT else model_mfi.fix_levels)(self.choice, idx)
 
     def check_updates(self) -> None:
         try:

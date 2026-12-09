@@ -53,10 +53,10 @@ what Linux already knows about the device; nothing is sent to the controller).
 
 | Mod | Options | Status |
 |---|---|---|
-| Back buttons | stock (copy a face button) / independent: L4 = BUTTON_C, R4 = BUTTON_Z (set both paddles to unmapped, "null", in the GameSir app first) | tested |
+| Back buttons | stock (copy a face button) / independent: L4 = BUTTON_C, R4 = BUTTON_Z (set both paddles to unmapped, "null", in the GameSir app first) / independent + **M as its own button** (gamepad button 18, R4 on Android devices; M's stock combos are gone) | tested |
 | Home button | stock (held back ~0.8 s, Home + D-pad = volume) / remove Home button delay (Home + D-pad volume shortcut removed) | tested together with independent back buttons |
 | Stick smoothing | Stock / Light (first filter's averaging off, est. 1-3 ms faster) / Off (also the second filter, "anti_shake", which GameSir's app has no switch for; est. ~3 ms more) | tested (no idle jitter measured, fine in games) |
-| Screenshot button | stock (phone screenshot) / **Share** (seen natively as the Share button) / Android Back | tested |
+| Screenshot button | stock (phone screenshot) / **Share** (seen natively as the Share button) / Android Back / gamepad button L4 (comes with M as its own button: one firmware change on the MFi) | tested |
 
 **File names:** `G8-Plus-MFi-firmware-99<number>.zip`, where the number is the sum of the chosen mods:
 
@@ -71,6 +71,9 @@ what Linux already knows about the device; nothing is sent to the controller).
 
 So 9901 = back buttons only, 9903 = back buttons + Home delay fix, 9907 = + stick averaging off, 9923 = + Share (9915 = + Back instead), 9955 = 9923 with stick smoothing Off. Starting at 9900 keeps the number above GameSir's
 own firmware (8900), so the phone app accepts the file as a newer version, and the name tells you what's inside.
+With M as its own button the number is 9980-9985 (9980 + 1 for the Home fix + 2 for Light or 4 for Off smoothing), above
+every other file. The phone app only installs a higher number than the installed one: to go back to a lower one, rename
+the file to a number above what is on the controller.
 
 Files from this app also carry a one-byte build marker in the controller's descriptor, so the app can show which mods
 are installed (tested: 9903 on a G8+ MFi, Android phone and Linux).
@@ -103,6 +106,7 @@ warning). Updated with each release.
 | independent | delay removed | averaging off, screenshot = Android Back | 9915 | yes |
 | independent | delay removed | averaging off, screenshot = Share | 9923 | yes |
 | independent | delay removed | smoothing Off, screenshot = Share | 9955 | yes |
+| independent + M as its own button (R4) | delay removed | smoothing Off, screenshot = gamepad button L4 | 9985 | yes (same code as test build 9970) |
 
 ## What it does NOT include
 

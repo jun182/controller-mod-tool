@@ -1,0 +1,21 @@
+# MFi (fw 8900, Android/HID mode): M = gamepad button 18 (R4), screenshot = button 17 (L4), paddles HID 3/6. Like BT 8.05.
+# = mfi/v9970 (user-tested 2026-12-09; sources builder.s / merge.s / cave.s there). Mod app: MKEY + SHOTPAD (always together on MFi).
+# Replaces the PADDLES file (same builder block) and any screenshot media mod (byte 14 becomes buttons, capture code skipped).
+# 1) Report builder block 0x1E1CB46..0x1E1CB76 (builder.s) = 9800 block; its 2 nops -> call M helper 0x1E1D530.
+1cb46:4884898110870207920741e080611160d8e90a20b3e1841ba2e10431b3e1041ca2e18432b3e1841780eadf04d8e90b20
+# 2) 0x1E1CB86 'r1 = 0' -> 'r1 = r3': report byte 14 = screenshot (bit 0) + M (bit 1). (= 9800)
+1cb86:3116
+# 3) skip media capture code 5 (screenshot no longer pulses VolDown+Power into byte 14). (= 9800/9108)
+1cbfe:048a0000
+# 4) descriptor byte 14: 3 media bits + pad -> buttons 17-24 (same 24 bytes). (= 9800)
+30a67:050919112918150025013500450065005500750195088102
+# 5) M hidden from ALL stock code: scanner merge 0x1E1A23E 'r6 = r0 | r2' (r2 = companion word [0x60A0], M = bit 21)
+#    -> call 0x1E1D528: r2 &= ~bit21; r6 = r0 | r2; rts. So the merged word, [0x6180] copy and every derived word
+#    (+224..+264: held, long-press, click) never carry M: combos, remap record, turbo, RGB, mode 17 switch, gate all dead.
+1a23e:80ea7319
+# 6) M gate (0x1E1D41C bit 21 / 0x1E1D426 200 ms after release) -> nops, so the cave below is never entered inline.
+1d41c:00000000
+1d426:00000000
+# 7) Cave 0x1E1D528..0x1E1D53D (cave.s; was the gate's blanking path, now unreachable except by our calls):
+#    +0 merge helper; +8 (0x1E1D530) M helper: r3 bit 1 = [0x60A0] bit 21 (raw companion word, no debounce, like paddles).
+1d528:ba3590e10062800040e0a060006080b5a3e184008000

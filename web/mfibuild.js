@@ -15,9 +15,14 @@ const POLY = 0x1021, KEY = 0x3496, BLK = 32, AREA = 0x5000;
 export const MARKER_OFFSET = 0x30a36;
 const MARKER_STOCK = 0x3B, MARKER_BASE = 0x20, MARKER_BASE2 = 0x40;
 export const PADDLES = 1, HOME = 2, STICKAVG = 4, SHOTBACK = 8, SHOTSHARE = 16, ANTISHAKE = 32;
+// M = gamepad button 18 (R4) / screenshot = button 17 (L4): one edit file (= mfi/v9970), so always together. Not in the
+// marker byte: MKEY_SIG in the descriptor (buttons 17-24, not in stock) says M is on.
+export const MKEY = 64, SHOTPAD = 128;
+const MKEY_SIG = [0x05, 0x09, 0x19, 0x11, 0x29, 0x18], MKEY_SIG_OFFSET = 0x30a67;
 export const EDITS = {
   [PADDLES]: ['edits.txt'], [HOME]: ['edits_home.txt'], [STICKAVG]: ['edits_stick_avg.txt'],
   [SHOTBACK]: ['edits_shotback.txt'], [SHOTSHARE]: ['edits_shotshare.txt'], [ANTISHAKE]: ['edits_antishake_off.txt'],
+  [MKEY]: ['edits_mkey.txt'], [SHOTPAD]: [],  // MKEY's builder replaces PADDLES' edits.txt (see modFiles)
 };
 // Same table as model_mfi.TESTED.
 export const TESTED = {
@@ -25,12 +30,14 @@ export const TESTED = {
   [PADDLES | HOME | STICKAVG | SHOTBACK]: '9915 (2026-11-22)',
   [PADDLES | HOME | STICKAVG | SHOTSHARE]: '9923 (2026-11-22)',
   [PADDLES | HOME | STICKAVG | ANTISHAKE | SHOTSHARE]: '9955 (2026-11-22, smoothing Off)',
+  [PADDLES | HOME | STICKAVG | ANTISHAKE | MKEY | SHOTPAD]: '9970 (unmarked, M = R4 + screenshot = L4, 2026-12-09)',
 };
 // (title, [ [mask bits, label, note] ]); level 0 = stock. Texts follow model_mfi.FEATURES.
 export const FEATURES = [
   ['Back buttons', [
     [0, 'Stock', 'copy a face button (programmable)'],
     [PADDLES, 'Independent', 'L4 = BUTTON_C, R4 = BUTTON_Z (Android/HID mode). Set both paddles to unmapped (null) in the official app, or they still copy a face button'],
+    [PADDLES | MKEY, 'Independent + M as its own button', 'M = gamepad button 18 (Android devices: R4), sent only to the game: no stock M combos (turbo, mapping, M + Home mode switch). Also makes the screenshot button gamepad button L4'],
   ]],
   ['Home button', [
     [0, 'Stock', 'Home is held back ~0.8 s; Home + D-pad = volume'],
@@ -43,10 +50,21 @@ export const FEATURES = [
   ]],
   ['Screenshot button', [
     [0, 'Phone screenshot (stock)', 'Volume Down + Power: Android takes a screenshot'],
-    [SHOTBACK, 'Android Back', 'the system Back key (like the back gesture); apps such as Nightjar/Moonlight can bind it to their menu or exit. Replaces the Power key in the media report'],
-    [SHOTSHARE, 'Share', 'the media Record key, which Android calls MEDIA_RECORD: Nightjar shows it as \'Share\' and sends it to the PC as the controller\'s Share button'],
+    [SHOTBACK, 'Android Back', 'the system Back key (like the back gesture); apps such as Moonlight/Nightjar/Steam Link can bind it to their menu or exit. Replaces the Power key in the media report'],
+    [SHOTSHARE, 'Share', 'the media Record key, which Android calls MEDIA_RECORD: streaming apps such as Nightjar show it as \'Share\' and send it to the PC as the controller\'s Share button'],
+    [SHOTPAD, 'Gamepad button L4', 'gamepad button 17 (Android devices: L4), held while you hold it; comes with M as its own button (one firmware change on the MFi)'],
   ]],
 ];
+const BACK_FEATURE = 0, BACK_MKEY = 2, SHOT_FEATURE = 3, SHOT_PAD = 3;
+// = model_mfi.fix_levels: M and screenshot = L4 come together; picking one picks the other, leaving one leaves the other.
+export function fixLevels(levels, changed) {
+  if ((levels[BACK_FEATURE] === BACK_MKEY) !== (levels[SHOT_FEATURE] === SHOT_PAD)) {
+    if (changed === SHOT_FEATURE) levels[BACK_FEATURE] = levels[SHOT_FEATURE] === SHOT_PAD ? BACK_MKEY : 1;
+    else levels[SHOT_FEATURE] = levels[BACK_FEATURE] === BACK_MKEY ? SHOT_PAD : 0;
+  }
+  return levels;
+}
+export const validMask = mask => !!(mask & MKEY) === !!(mask & SHOTPAD) && !(mask & MKEY && !(mask & PADDLES));
 
 export function levelsOf(mask) {
   return FEATURES.map(([, levels]) => {
@@ -59,14 +77,19 @@ export const maskOf = levels => FEATURES.reduce((m, [, lv], i) => m | lv[levels[
 export function validMasks() {
   let out = new Set([0]);
   for (const [, levels] of FEATURES) out = new Set([...out].flatMap(m => levels.map(([b]) => m | b)));
-  return out;
+  return new Set([...out].filter(validMask));
 }
 export function markerOf(mask) {
+  mask &= 0x3F;  // MKEY/SHOTPAD: read back from MKEY_SIG, not the marker
   if (mask & 0x20) return 0x80 | mask;
   return (mask & 0x10 ? MARKER_BASE2 : MARKER_BASE) | mask & 0x0F;
 }
 // The phone app only takes a file whose version is above the installed one: 99xx (decimal mask) is above stock 8900.
-export const saveName = mask => `G8-Plus-MFi-firmware-99${String(mask).padStart(2, '0')}.zip`;  // = model_mfi.save_name
+// M builds (mask >= 64) get 9980 + Home + 2 * smoothing level (above the 9970-9972 test builds). = model_mfi.save_name
+export function saveName(mask) {
+  if (mask & MKEY) return `G8-Plus-MFi-firmware-${9980 + (mask & HOME ? 1 : 0) + 2 * (mask & ANTISHAKE ? 2 : mask & STICKAVG ? 1 : 0)}.zip`;
+  return `G8-Plus-MFi-firmware-99${String(mask).padStart(2, '0')}.zip`;
+}
 
 // ---------- mfifw.py ----------
 // SFC crypt of the program area; `data` starts at the area start (seed = key ^ (offset_in_area >> 2)).
@@ -142,9 +165,13 @@ async function buildEdits(d, edits) {
 }
 
 // ---------- model_mfi.build_bytes ----------
+export function modFiles(mask) {
+  if (!validMask(mask)) throw new Error(`MFi mods 0x${mask.toString(16)}: M as its own button and screenshot = L4 go together and need the back buttons`);
+  return Object.entries(EDITS).filter(([bit]) => mask & Number(bit) && !(Number(bit) === PADDLES && mask & MKEY)).flatMap(([, fs]) => fs);
+}
 export async function build(stockEnc, mask, texts, { marker = markerOf(mask) } = {}) {
   let edits = [];
-  for (const [bit, files] of Object.entries(EDITS)) if (mask & Number(bit)) for (const f of files) {
+  for (const f of modFiles(mask)) {
     if (!(f in texts)) throw new Error(`MFi mod file ${f} missing`);
     edits.push(...parseEdits(texts[f], f));
   }
@@ -162,11 +189,13 @@ export async function describe(enc) {
   const h = a.subarray(MARKER_OFFSET - 3, MARKER_OFFSET + 4);
   if (!(h[0] === 0x35 && h[1] === 0x00 && h[2] === 0x46 && h[4] === 1 && h[5] === 0x65 && h[6] === 0x14))
     return { valid: false, desc: `not a G8+ MFi firmware based on ${BASE} (descriptor not where expected)`, mask: null };
-  return { valid: true, ...maskFromMarker(h[3]) };
+  const mkey = MKEY_SIG.every((x, i) => a[MKEY_SIG_OFFSET + i] === x);
+  return { valid: true, ...maskFromMarker(h[3], mkey) };
 }
-export function maskFromMarker(b) {
-  if (b === MARKER_STOCK) return { mask: null, desc: `Stock ${BASE}, or a mod build without a marker (e.g. 9106/9107)` };
-  const mask = (b & 0xF0) === MARKER_BASE ? b & 0x0F : (b & 0xF0) === MARKER_BASE2 ? 0x10 | b & 0x0F : (b & 0xE0) === 0xA0 ? b & 0x3F : 0;
+export function maskFromMarker(b, mkey = false) {
+  if (b === MARKER_STOCK) return { mask: null, desc: mkey ? `Modified firmware (${BASE} + M as its own button; other mods unknown: no marker, e.g. 9970)` : `Stock ${BASE}, or a mod build without a marker (e.g. 9106/9107)` };
+  let mask = (b & 0xF0) === MARKER_BASE ? b & 0x0F : (b & 0xF0) === MARKER_BASE2 ? 0x10 | b & 0x0F : (b & 0xE0) === 0xA0 ? b & 0x3F : 0;
+  if (mask && mkey) mask |= MKEY | SHOTPAD;
   if (mask && validMasks().has(mask)) return { mask, desc: `Modified firmware (${BASE} + mods)` };
   return { mask: null, desc: `Unknown firmware (marker 0x${b.toString(16).padStart(2, '0')}, newer than this tool?)` };
 }

@@ -196,11 +196,11 @@ function drawMods() {
   for (let f = 0; f < F.length; f++) {
     const e = $('f' + f);
     e.oninput = e.onchange = () => { const v = e.type === 'checkbox' ? Number(e.checked) : Number(e.value);
-      if (v !== M.levels[f]) { M.levels[f] = v; if (key === 'bt') bt.fixLevels(M.levels, f); syncMods(); rebuild(); } };
+      if (v !== M.levels[f]) { M.levels[f] = v; M.lib.fixLevels?.(M.levels, f); syncMods(); rebuild(); } };
   }
   for (const b of document.querySelectorAll('#mods .step')) b.onclick = () => {  // ◀ ▶: one notch at a time
     const f = Number(b.dataset.f), v = Math.min(F[f][1].length - 1, Math.max(0, M.levels[f] + Number(b.dataset.d)));
-    if (v !== M.levels[f]) { M.levels[f] = v; if (key === 'bt') bt.fixLevels(M.levels, f); syncMods(); rebuild(); } };
+    if (v !== M.levels[f]) { M.levels[f] = v; M.lib.fixLevels?.(M.levels, f); syncMods(); rebuild(); } };
   if (isBT) $('custom').oninput = () => { customKey = $('custom').value; rebuild(); };
   syncMods();
 }
