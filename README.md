@@ -26,6 +26,9 @@ type in the top row of the app.
   controllers, flashes the G8+ Bluetooth over Bluetooth and reads back which mods the controller has.
 - **G8+ MFi:** both build the file; you install it with the GameSir phone app ("local file"). // look this means we couldn't figure out how to flash it over USB and it was not worth the hassle building an entire tech stack for it when a user can just copy it to their phone
 
+**Want your controller back the way GameSir shipped it** (for example before you sell it)? See
+[Back to stock firmware](#back-to-stock-firmware).
+
 Other GameSir models (for example the X4) and other brands are **not supported**: the edit files only match the
 firmware images listed above, and the app refuses any other file.
 
@@ -201,6 +204,41 @@ app says Done (about 2 minutes).
 
 Optional: you can name your own controllers in `known_controllers.json` next to the script, for example
 `{"A0:5A:59:12:34:56": "spare"}`. If you name one "spare" or "test", the app warns before flashing any other.
+
+## Back to stock firmware
+
+To remove every mod, for example before you sell or give the controller away, flash GameSir's official firmware
+back, unchanged. It is a normal flash, so the same risks and precautions apply: read the warning at the top,
+[Requirements](#requirements) and [Use](#use) (charge the controller, keep it close, don't interrupt the flash) first. Use the official file the app
+builds from: the terminal app finds or downloads it (see [What it does NOT include](#what-it-does-not-include)), and
+the [browser version](https://jun182.github.io/controller-mod-tool/web/app.html) links to GameSir's download.
+
+**G8+ Bluetooth** (official firmware 2.20):
+
+- **Terminal app (Linux):** choose **Reset controller to stock firmware** (controller in Android mode, green light;
+  phone Bluetooth off). It checks that the file is the official 2.20, flashes it unchanged (about 2 minutes) and
+  then reads the controller back; it should say it runs stock GameSir firmware. **Tested** on one controller
+  (modded -> stock 2.20 -> modded again). This is the recommended way.
+- **GameSir phone app: not tested.** The app wants a file named `g8-bluetooth-firmware-<version>.zip` with a
+  version higher than the controller's (stock reports 2.20). The official zip already holds only `ota.bin`, as the app requires: rename the
+  zip itself (don't unzip or repack it) to `g8-bluetooth-firmware-2.22.zip` and install it as a "local file". We don't know whether the app
+  compares with the controller's own version or with the last file you installed; if it refuses, use the terminal
+  app on Linux, or try the browser version below.
+- **Browser version (Chrome/Edge, any OS): not tested for going back.** The **Stock** preset builds the official firmware unchanged;
+  flashing over Bluetooth from the browser was only tested on Windows (Edge). The controller must be in Android
+  mode (green light) and in pairing mode (light flashing rapidly), not connected to a phone or PC.
+  A flash takes about 3 minutes; details in [Browser version](#browser-version-g8-bluetooth-and-g8-mfi).
+
+**G8+ MFi** (official firmware 8900, phone app; **this exact method is not tested**): rename the downloaded zip
+itself to `G8-Plus-MFi-firmware-9999.zip` and install it with the GameSir phone app ("local file"). The file inside stays the
+official one. The flash takes under a second, and the app may show the stock firmware as "8911". **Tested only
+partly:** the official file renamed to 9100 installed fine over one of our test builds (9101) and the controller
+worked normally; going back from the released 99xx builds, and the name 9999, are not tested yet.
+
+**Afterwards:**
+- G8+ Bluetooth only: remove the controller's old pairing on your phone or PC (pair again only if you keep it).
+- We don't know whether a reflash resets the back-button mapping in the GameSir app. Check it: if they are still
+  unmapped ("null") from the mods, map them again.
 
 ## If something goes wrong
 
