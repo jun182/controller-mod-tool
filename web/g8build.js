@@ -44,7 +44,7 @@ export const FEATURES = [
   ['Back buttons', [
     [0, 'Stock', 'copy a face button (programmable)'],
     [PADDLES, 'Independent', 'L4 = BUTTON_C, R4 = BUTTON_Z. Set both paddles to unmapped (null) in the official app, or they still copy a face button'],
-    [PADDLES | MKEY, 'Independent + M as its own button', 'back buttons as above; M = gamepad button 18 (Android devices: R4). M\'s shortcuts (turbo, macros, vibration level, mapping) are gone'],
+    [PADDLES | MKEY, 'Independent + M as its own button', 'back buttons as above; M becomes its own extra button: gamepad button 18, which Android shows as R4 (M sits right of the screenshot button, which can be L4: see below). M\'s shortcuts (turbo, macros, vibration level, mapping) are gone'],
   ]],
   ['Input speed', [
     [0, 'Standard (stock)', '~27 updates per second'],
@@ -63,12 +63,12 @@ export const FEATURES = [
     [SHOTKEY, 'Print Screen key', 'a keyboard key: PCs take a screenshot; bind it in your apps'],
     [SHOTKEY, 'F13 key', 'a keyboard key no PC or phone uses by default: bind it in Steam, Moonlight etc. (Linux desktops treat F13 as \'Tools\')'],
     [SHOTKEY, 'Custom key', 'any key or combo, e.g. ctrl+shift+f12'],
-    [SHOTPAD, 'Gamepad button L4', 'gamepad button 17 (Android devices: L4), held while you hold it; needs \'M as its own button\' (picking it turns that on)'],
+    [SHOTPAD, 'Gamepad button L4', 'gamepad button 17, which Android shows as L4 (the left partner of M); held while you hold it; needs \'M as its own button\' (picking it turns that on)'],
   ]],
-  ['Bluetooth address (experimental, untested)', [
+  ['Bluetooth address', [
     [0, 'Stock', 'a new address every time you pair (old pairings stop working: remove and pair again)'],
-    [FIXEDMAC, 'Fixed (EXPERIMENTAL, UNTESTED)', 'keeps the same address when you pair again, so the phone\'s entry stays valid. ' +
-      'Not tested on a controller; the controller may still accept only the device paired last'],
+    [FIXEDMAC, 'Fixed', 'keeps the same address when you pair again, so earlier pairings keep working. ' +
+      'Tested on one controller with 2 devices (Android + Linux): both reconnect without pairing again'],
   ]],
 ];
 export const SHOT_FEATURE = 3, SHOT_CUSTOM = 5, SHOT_PAD = 6, BACK_FEATURE = 0, BACK_MKEY = 2;

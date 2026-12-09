@@ -63,7 +63,7 @@ STOCK_URL = FW_SERVER + STOCK_NAME
 REPO_STOCK_ZIP = CR / "v7.17/g8-bluetooth-firmware-2.22.zip"  # our saved copy (= official 2.20); self-test only
 # App version, Semantic Versioning (semver.org). 0.y.z = beta: anything may still change. Bump MINOR for new mods or
 # features, PATCH for fixes; 1.0.0 = first release we call stable. Git tag each release as v<version>.
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 AUTHOR = "jun182"
 REPO = "jun182/controller-mod-tool"  # GitHub; releases are tagged v<VERSION>
 
@@ -111,8 +111,9 @@ FEATURES = [
         (PADDLES, "Independent back buttons", "L4 = BUTTON_C, R4 = BUTTON_Z; set both paddles to unmapped (null) in "
          "the GameSir app, or they still copy a face button", None),
         (PADDLES | MKEY, "Independent back buttons + M as its own button",
-         "back buttons as above; M = gamepad button 18 (Android devices: R4). M's shortcuts (turbo, macros, vibration "
-         "level, mapping) are gone", None),
+         "back buttons as above; M becomes its own extra button: gamepad button 18, which Android shows as R4 (M sits "
+         "right of the screenshot button, which can be L4: see below). M's shortcuts (turbo, macros, vibration level, "
+         "mapping) are gone", None),
     ]),
     ("Input speed", True, [
         (0, "Input speed: Standard (stock)", "~27 updates per second", 2),
@@ -137,15 +138,15 @@ FEATURES = [
          "Moonlight etc. (Linux desktops treat F13 as 'Tools')", None),
         (SHOTKEY, "Screenshot button: custom key", "any key or combo you type, e.g. ctrl+shift+f12 (Enter to change)",
          None),
-        (SHOTPAD, "Screenshot button: gamepad button L4", "gamepad button 17 (Android devices: L4), held while you hold "
-         "it; needs 'M as its own button' (picking it turns that on)", None),
+        (SHOTPAD, "Screenshot button: gamepad button L4", "gamepad button 17, which Android shows as L4 (the left "
+         "partner of M); held while you hold it; needs 'M as its own button' (picking it turns that on)", None),
     ]),
 ]
 SHOT_FEATURE = len(FEATURES) - 1
-FEATURES.append(("Bluetooth address (experimental, untested)", False, [
+FEATURES.append(("Bluetooth address", False, [
     (0, "Bluetooth address: stock", "a new address every time you pair (old pairings stop working: remove and pair again)", None),
-    (FIXEDMAC, "Bluetooth address: fixed (EXPERIMENTAL, UNTESTED)", "keeps the same address when you pair again, so the phone's "
-     "entry stays valid. Not tested on a controller; the controller may still accept only the device paired last", None),
+    (FIXEDMAC, "Bluetooth address: fixed", "keeps the same address when you pair again, so earlier pairings keep working. "
+     "Tested on one controller with 2 devices (Android + Linux): both reconnect without pairing again", None),
 ]))
 SHOT_PRESETS = {3: (0, 0x46, "Print Screen"), 4: (0, 0x68, "F13")}  # level -> (modifiers, HID key, label)
 SHOT_CUSTOM = 5  # level index of "custom key"

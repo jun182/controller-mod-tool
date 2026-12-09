@@ -36,8 +36,8 @@ export const TESTED = {
 export const FEATURES = [
   ['Back buttons', [
     [0, 'Stock', 'copy a face button (programmable)'],
-    [PADDLES, 'Independent', 'L4 = BUTTON_C, R4 = BUTTON_Z (Android/HID mode). Set both paddles to unmapped (null) in the official app, or they still copy a face button'],
-    [PADDLES | MKEY, 'Independent + M as its own button', 'M = gamepad button 18 (Android devices: R4), sent only to the game: no stock M combos (turbo, mapping, M + Home mode switch). Also makes the screenshot button gamepad button L4'],
+    [PADDLES, 'Independent', 'left back button (M2) = BUTTON_C, right (M1) = BUTTON_Z (Android/HID mode). Set both paddles to unmapped (null) in the official app, or they still copy a face button'],
+    [PADDLES | MKEY, 'Independent + M as its own button', 'M and the screenshot button next to it become two extra buttons, sent only to the game: screenshot = gamepad button 17, M = 18 (Android shows them as L4 and R4, left to right as they sit). No stock M combos (turbo, mapping, M + Home mode switch)'],
   ]],
   ['Home button', [
     [0, 'Stock', 'Home is held back ~0.8 s; Home + D-pad = volume'],
@@ -52,7 +52,7 @@ export const FEATURES = [
     [0, 'Phone screenshot (stock)', 'Volume Down + Power: Android takes a screenshot'],
     [SHOTBACK, 'Android Back', 'the system Back key (like the back gesture); apps such as Moonlight/Nightjar/Steam Link can bind it to their menu or exit. Replaces the Power key in the media report'],
     [SHOTSHARE, 'Share', 'the media Record key, which Android calls MEDIA_RECORD: streaming apps such as Nightjar show it as \'Share\' and send it to the PC as the controller\'s Share button'],
-    [SHOTPAD, 'Gamepad button L4', 'gamepad button 17 (Android devices: L4), held while you hold it; comes with M as its own button (one firmware change on the MFi)'],
+    [SHOTPAD, 'Gamepad button L4', 'gamepad button 17, which Android shows as L4 (the left partner of M); held while you hold it; comes with M as its own button (one firmware change on the MFi)'],
   ]],
 ];
 const BACK_FEATURE = 0, BACK_MKEY = 2, SHOT_FEATURE = 3, SHOT_PAD = 3;

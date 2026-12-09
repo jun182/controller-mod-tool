@@ -52,11 +52,11 @@ TESTED = {0: "stock", PADDLES: "9106", PADDLES | HOME: "9107, 9903 (marked, 2026
 FEATURES = [
     ("Back buttons", False, [
         (0, "Stock back buttons", "copy a face button (programmable)", None),
-        (PADDLES, "Independent back buttons", "L4 = BUTTON_C, R4 = BUTTON_Z (Android/HID mode); set both paddles to "
+        (PADDLES, "Independent back buttons", "left back button (M2) = BUTTON_C, right (M1) = BUTTON_Z (Android/HID mode); set both paddles to "
          "unmapped (null) in the GameSir app, or they still copy a face button", None),
-        (PADDLES | MKEY, "Independent back buttons + M as its own button", "M = gamepad button 18 (Android devices: R4), sent "
-         "only to the game: no stock M combos (turbo, mapping, M + Home mode switch). Also makes the screenshot button "
-         "gamepad button L4", None),
+        (PADDLES | MKEY, "Independent back buttons + M as its own button", "M and the screenshot button next to it become two "
+         "extra buttons, sent only to the game: screenshot = gamepad button 17, M = 18 (Android shows them as L4 and R4, "
+         "left to right as they sit). No stock M combos (turbo, mapping, M + Home mode switch)", None),
     ]),
     ("Home button", False, [
         (0, "Stock Home button", "Home is held back ~0.8 s; Home + D-pad = volume", None),
@@ -76,8 +76,8 @@ FEATURES = [
          "Moonlight/Nightjar/Steam Link can bind it to their menu or exit. Replaces the Power key in the media report", None),
         (SHOTSHARE, "Screenshot button: Share", "the media Record key, which Android calls MEDIA_RECORD: streaming apps such as "
          "Nightjar show it as 'Share' and send it to the PC as the controller's Share button", None),
-        (SHOTPAD, "Screenshot button: gamepad button L4", "gamepad button 17 (Android devices: L4), held while you hold it; "
-         "comes with M as its own button (one firmware change on the MFi)", None),
+        (SHOTPAD, "Screenshot button: gamepad button L4", "gamepad button 17, which Android shows as L4 (the left partner of M); "
+         "held while you hold it; comes with M as its own button (one firmware change on the MFi)", None),
     ]),
 ]
 BACK_FEATURE, BACK_MKEY, SHOT_FEATURE, SHOT_PAD = 0, 2, 3, 3  # feature / level indexes of the M and L4 choices

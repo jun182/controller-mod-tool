@@ -108,7 +108,7 @@ Nothing is uploaded; everything runs in this page.</p>
 <p class="note" data-only="mfi">The wired MFi installs with the official phone app only; this page can't flash it.</p>
 <p class="foot" id="logrow" hidden><button type="button" id="copy">Copy log</button><span class="note" style="margin:0">for bug reports</span></p>
 <pre id="log"></pre></section>
-<p class="note ver">G8+ Mod Tool <span id="appver">0.3.0 (2026-12-09)</span> · <a href="https://github.com/jun182/controller-mod-tool" target="_blank" rel="noopener noreferrer">source</a></p>
+<p class="note ver">G8+ Mod Tool <span id="appver">0.4.0 (2026-12-09)</span> · <a href="https://github.com/jun182/controller-mod-tool" target="_blank" rel="noopener noreferrer">source</a></p>
 
 <script type="module">
 import { loadFirmware, sha256hex, flash, fakeTransport, hex, crc16xmodem } from './g8ota.js';
@@ -141,7 +141,7 @@ const MODELS = {
     presets: [['Stock', [0, 0, 0, 0]], ['Faster', [1, 1, 1, 1]],  // = 9915 (Light smoothing, screenshot = Android Back, tested)
       ['Fastest', [1, 1, 2, 1]]],  // smoothing Off + Android Back: untested mix (page shows the banner)
     rescue: 'If it misbehaves after an update: install the official file (or the Stock preset) with the official phone app.',
-    appSteps: 'Save the zip and send it to your phone. Connect the controller with its cable, then in the official GameSir app: firmware update, "local file". It takes under a second; that is normal.' },
+    appSteps: 'Save the zip and send it to your phone. Put the phone in the controller as usual (USB-C), then in the official GameSir app: firmware update, "local file". It takes under a second; that is normal.' },
 };
 for (const m of Object.values(MODELS)) Object.assign(m, { stock: null, kept: false, levels: m.lib.FEATURES.map(() => 0) });
 let key = location.hash === '#mfi' ? 'mfi' : 'bt', M = MODELS[key];
@@ -327,7 +327,6 @@ async function rebuild() {
       (tested ? `<p class="ok">Same code as a build tested on a controller (${esc(tested)}).</p>` :
         `<p class="banner">This combination has not been tested on a controller (the mods were tested one by one, not this mix). Every build is checked ` +
         'here (checksums, read-back) but that is not a hardware test.</p>') +
-      (isBT && mask & bt.FIXEDMAC ? '<p class="bad">Fixed Bluetooth address is EXPERIMENTAL and has never been tested on a controller.</p>' : '') +
       (isBT && mask & SHOTKEY ? `<p class="note">Screenshot key: ${esc(shot[2])}. The controller does not report which key it sends.</p>` : '');
   } catch (e) { if (my === gen) $('buildinfo').innerHTML = `<p class="bad">Build failed: ${esc(e.message)}</p>`; }
   refresh();

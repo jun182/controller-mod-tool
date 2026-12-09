@@ -2,11 +2,20 @@
 
 Unofficial tool to add mods to game controller firmware. Supported controllers: **GameSir G8+ (Bluetooth
 version)**, firmware 2.20, and **GameSir G8+ MFi (wired)**, firmware 8900 (build-only, see below). Pick the controller
-type in the top row of the app. Terminal app for Linux, used with the arrow keys, Enter and Esc.
+type in the top row of the app.
+
+**Two ways to use it:**
+
+- **[Browser version](https://jun182.github.io/controller-mod-tool/web/app.html)** (no install; Chrome or Edge on any OS): builds the firmware for both controllers.
+  Flashing the G8+ Bluetooth from the browser was tested on Windows (Edge); it does not work in Chrome on Linux, and
+  macOS and Android are untested. Where it doesn't flash, save the zip and install it with the GameSir phone app.
+  [More below](#browser-version-g8-bluetooth-and-g8-mfi).
+- **Terminal app** (Linux only: Python's `curses` and BlueZ's `bluetoothctl`; arrow keys, Enter, Esc): builds for both
+  controllers, flashes the G8+ Bluetooth over Bluetooth and reads back which mods the controller has.
+- **G8+ MFi:** both build the file; you install it with the GameSir phone app ("local file").
 
 Other GameSir models (for example the X4) and other brands are **not supported**: the edit files only match the
-firmware images listed above, and the app refuses any other file. The terminal app is Linux-only (it
-uses Python's `curses` module and BlueZ's `bluetoothctl`); on Windows or macOS use the [browser version](https://jun182.github.io/controller-mod-tool/web/app.html) below.
+firmware images listed above, and the app refuses any other file.
 
 > [!CAUTION]
 > **USE AT YOUR OWN RISK. NO WARRANTY. I AM MOST DEFINITELY NOT RESPONSIBLE FOR ANY DAMAGE.**
@@ -34,11 +43,11 @@ uses Python's `curses` module and BlueZ's `bluetoothctl`); on Windows or macOS u
 
 | Mod | Options | Status |
 |---|---|---|
-| Back buttons | stock (copy a face button) / independent: L4 = BUTTON_C, R4 = BUTTON_Z (set both paddles to unmapped, "null", in the GameSir app first) | tested |
+| Back buttons | stock (copy a face button) / independent: L4 = BUTTON_C, R4 = BUTTON_Z (set both paddles to unmapped, "null", in the GameSir app first) / independent + **M as its own button** (gamepad button 18, which Android shows as R4; M's stock shortcuts are gone) | tested |
 | Input speed | Standard (~27 updates/s, stock) / Fast (~58/s) / Fastest (~115/s) | tested together with independent back buttons |
 | Stick smoothing | Stock (two filters: ~24 ms + ~8 ms lag on slow moves) / Light (first filter off) / Off (both off) | tested on one controller: no idle jitter measured, feels good in games |
-| Screenshot button | stock (phone screenshot: Volume Down + Power) / **Share** (seen natively as the Share button, e.g. by Nightjar; a Steam host can treat it as Quick Access) / Android Back / a keyboard key (Print Screen, F13 or any key combo you type) | Share and Back tested; keyboard key tested with F13 on a test build (2 bytes different from the current version) |
-| Bluetooth address | stock (a new address every time you pair) / fixed (keeps the same address, so a phone's or PC's old pairing could stay valid) | **EXPERIMENTAL, NOT TESTED on any controller.** It may not help (the controller may still only accept the device paired last). Only try it on a controller you can afford to lose |
+| Screenshot button | stock (phone screenshot: Volume Down + Power) / **Share** (seen natively as the Share button, e.g. by Nightjar; a Steam host can treat it as Quick Access) / Android Back / a keyboard key (Print Screen, F13 or any key combo you type) / gamepad button L4 (gamepad button 17, the left partner of M = R4; needs M as its own button) | Share, Back and L4 tested; keyboard key tested with F13 on a test build (2 bytes different from the current version) |
+| Bluetooth address | stock (a new address every time you pair) / fixed (keeps the same address, so a phone's or PC's old pairing could stay valid) | Tested 2026-12-09 on one controller with 2 devices (Android phone + Linux PC): after pairing both, each reconnects without pairing again. Not tested with 3+ devices or iPhone/iPad. The controller still connects to one device at a time |
 
 Faster input speed makes the Bluetooth radio work more often, so it probably uses more battery (not measured yet).
 It can also disturb DS4 mode if your phone is paired with the controller in both modes. Combinations without the
@@ -53,10 +62,10 @@ what Linux already knows about the device; nothing is sent to the controller).
 
 | Mod | Options | Status |
 |---|---|---|
-| Back buttons | stock (copy a face button) / independent: L4 = BUTTON_C, R4 = BUTTON_Z (set both paddles to unmapped, "null", in the GameSir app first) / independent + **M as its own button** (gamepad button 18, R4 on Android devices; M's stock combos are gone) | tested |
+| Back buttons | stock (copy a face button) / independent: left back button (M2) = BUTTON_C, right (M1) = BUTTON_Z (set both paddles to unmapped, "null", in the GameSir app first) / independent + **M as its own button** (gamepad button 18, which Android shows as R4; M's stock combos are gone) | tested |
 | Home button | stock (held back ~0.8 s, Home + D-pad = volume) / remove Home button delay (Home + D-pad volume shortcut removed) | tested together with independent back buttons |
 | Stick smoothing | Stock / Light (first filter's averaging off, est. 1-3 ms faster) / Off (also the second filter, "anti_shake", which GameSir's app has no switch for; est. ~3 ms more) | tested (no idle jitter measured, fine in games) |
-| Screenshot button | stock (phone screenshot) / **Share** (seen natively as the Share button) / Android Back / gamepad button L4 (comes with M as its own button: one firmware change on the MFi) | tested |
+| Screenshot button | stock (phone screenshot) / **Share** (seen natively as the Share button) / Android Back / gamepad button L4 (gamepad button 17, the left partner of M = R4; comes with M as its own button: one firmware change on the MFi) | tested |
 
 **File names:** `G8-Plus-MFi-firmware-99<number>.zip`, where the number is the sum of the chosen mods:
 
@@ -123,8 +132,9 @@ Whatever the source, the app only applies mods to a file that is byte-identical 
 
 ## Browser version (G8+ Bluetooth and G8+ MFi)
 
-No install needed: open **https://jun182.github.io/controller-mod-tool/web/app.html** in **Chrome or Edge** (Windows,
-macOS, Linux or Android; Firefox, Safari and iPhone/iPad browsers can't talk to Bluetooth devices). Pick GameSir's
+No install needed: open **https://jun182.github.io/controller-mod-tool/web/app.html** in **Chrome or Edge** (Firefox, Safari
+and iPhone/iPad browsers can't talk to Bluetooth devices). Building works on any OS; flashing over Bluetooth was tested
+with Edge on Windows and does not work in Chrome on Linux (use the terminal app there); macOS and Android are untested. Pick GameSir's
 official firmware file (the page links to GameSir's download; it can keep the file in your browser so you pick it
 only once), choose the mods or a preset (**Stock**, **Faster**, **Fastest**: every non-stock preset turns on the
 independent back buttons and makes the screenshot button Android Back), then either save the zip for the GameSir phone app ("local
@@ -132,11 +142,10 @@ file") or flash over Bluetooth. To flash, the controller must be in Android mode
 (light flashing rapidly), not connected to a phone or PC. A flash takes about 3 minutes.
 
 The **G8+ MFi (wired)** tab builds the MFi zip from the official 8900 file; flash it with the GameSir phone app
-("local file"), like the terminal app. The page says when a combination has not been tested on a controller. The
-fixed Bluetooth address mod is **EXPERIMENTAL and untested** there too.
+("local file"), like the terminal app. The page says when a combination has not been tested on a controller.
 
 It builds the same firmware as the terminal app, checked byte for byte. It can't read back which mods a controller
-already has. Flashing over Bluetooth was tested with Edge on Windows.
+already has.
 
 ## Updates
 
