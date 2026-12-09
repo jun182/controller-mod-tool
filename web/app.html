@@ -58,6 +58,8 @@ code{word-break:break-all;font-size:.9em}
 .pill{font-weight:400;font-size:.75em;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:.05em .55em;margin-left:.4em;white-space:nowrap;vertical-align:.1em}
 .grid.one{grid-template-columns:1fr}
 .mod p:last-child{margin-bottom:0}
+.idle{outline:1px dashed var(--line);outline-offset:-1px;color:var(--mute);padding:.45em .7em;border-radius:8px}
+.ver{margin-top:1.5em;text-align:center}
 .foot{display:flex;align-items:center;gap:.6em;margin:.6em 0 0}
 </style></head><body>
 <h1>G8+ Mod Tool <small id="subtitle">beta</small></h1>
@@ -76,7 +78,7 @@ Nothing is uploaded; everything runs in this page.</p>
 (the page itself can't fetch it: that server doesn't allow that).</span></p>
 <p><input type="file" id="stock" accept=".zip,.bin"></p>
 <div id="stockinfo"></div>
-<p id="keeprow" hidden><button type="button" id="keep">Keep in this browser</button><button type="button" id="forget">Forget</button>
+<p id="keeprow"><button type="button" id="keep">Keep in this browser</button><button type="button" id="forget">Forget</button>
 <span class="note" id="keepnote" style="display:inline"></span></p></section>
 
 <section><h2>2. Mods</h2>
@@ -106,6 +108,7 @@ Nothing is uploaded; everything runs in this page.</p>
 <p class="note" data-only="mfi">The wired MFi installs with the official phone app only; this page can't flash it.</p>
 <p class="foot" id="logrow" hidden><button type="button" id="copy">Copy log</button><span class="note" style="margin:0">for bug reports</span></p>
 <pre id="log"></pre></section>
+<p class="note ver">G8+ Mod Tool <span id="appver">0.3.0 (2026-12-09)</span> · <a href="https://github.com/jun182/controller-mod-tool" target="_blank" rel="noopener noreferrer">source</a></p>
 
 <script type="module">
 import { loadFirmware, sha256hex, flash, fakeTransport, hex, crc16xmodem } from './g8ota.js';
@@ -137,7 +140,7 @@ const MODELS = {
     order: [0, 3, 2, 1], only: [1], onlyTag: 'MFi only',
     presets: [['Stock', [0, 0, 0, 0]], ['Faster', [1, 1, 1, 1]],  // = 9915 (Light smoothing, screenshot = Android Back, tested)
       ['Fastest', [1, 1, 2, 1]]],  // smoothing Off + Android Back: untested mix (page shows the banner)
-    rescue: 'If the controller misbehaves after an update: install the official firmware again with the official phone app (Stock preset, or the official file).',
+    rescue: 'If it misbehaves after an update: install the official file (or the Stock preset) with the official phone app.',
     appSteps: 'Save the zip and send it to your phone. Connect the controller with its cable, then in the official GameSir app: firmware update, "local file". It takes under a second; that is normal.' },
 };
 for (const m of Object.values(MODELS)) Object.assign(m, { stock: null, kept: false, levels: m.lib.FEATURES.map(() => 0) });
@@ -250,10 +253,10 @@ function shotKey() {
 // ---------- stock file ----------
 function drawStock(msg) {
   $('stockinfo').innerHTML = msg ?? (M.stock ? `<p class="ok">Official ${esc(M.lib.BASE)}, unmodified` +
-    (M.kept ? ' (kept in this browser).' : '.') + '</p>' : '');
-  $('keeprow').hidden = !M.stock;
-  $('keep').hidden = M.kept; $('forget').hidden = !M.kept;
-  $('keepnote').textContent = M.kept ? 'Loaded automatically next time.' : 'Saves this file in this browser so you don\'t have to pick it again.';
+    (M.kept ? ' (kept).' : '.') + '</p>' : '<p class="idle">No official file picked yet.</p>');
+  // Same lines with or without a file, so switching tabs doesn't move steps 2 and 3.
+  $('keep').hidden = M.kept; $('forget').hidden = !M.kept; $('keep').disabled = busy || !M.stock;
+  $('keepnote').textContent = M.kept ? 'Loaded automatically next time.' : !M.stock ? 'After picking it, you can keep the file in this browser.' : 'Saves this file in this browser so you don\'t have to pick it again.';
 }
 async function useFile(m, name, bytes, fromStore = false) {
   const lib = m.lib;
@@ -336,6 +339,7 @@ function refresh() {
   $('cancel').disabled = !busy;
   $('needfile').hidden = !!M.stock;
   for (const el of document.querySelectorAll('#mods input, #mods select, #mods button, #presets button, #stock, .tabs button, #keep, #forget')) el.disabled = busy;
+  $('keep').disabled = busy || !M.stock;
   if (!busy && $('f0')) syncMods();  // ◀ ▶ stay off at the ends
 }
 $('accept').onchange = $('dry').onchange = refresh;
